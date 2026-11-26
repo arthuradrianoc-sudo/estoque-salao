@@ -210,6 +210,7 @@ function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
 const SEED=[{"c":"Color Touch","t":"f","u":"ml","v":60,"p":"Color Touch ","i":[["3/0",3],["4/0",6],["6/0",4],["7/03",3],["6/37",2],["6/3",5],["5/1",5],["7/1",3],["7/19",2],["7/89",4],["8/35",4],["8/38",5],["8/81",4],["8/0",7],["8/05",2],["9/03",3],["9/36",2],["10/81",4],["10/0",2],["10/05",3],["4/71",3],["5/73",3],["5/75",2],["6/7",5],["6/71",4],["6/75",2],["6/73",5],["7/75",2],["9/73",1],["6/35",3],["6/4",2],["6/47",3],["7/4",6],["7/43",4],["8/43",5],["55/65",1]]},{"c":"Koleston","t":"f","u":"ml","v":60,"p":"Koleston ","i":[["4/3",3],["5/1",4],["5/2",2],["6/3",3],["6/1",2],["7/1",7],["7/17",1],["7/31",2],["8/3",6],["9/1",1],["10/3",4],["7/73",2],["8/7",3],["6/7",3],["8/0",3],["6/0",6],["4/0",4],["44/0",4],["66/0",4],["88/0",4],["10/0",1],["4/",1],["6/",2],["8/",2],["10/",2],["12/0",3],["12/89",2],["6/34",4],["6/43",5],["8/34",4],["8/43",4],["55/46",2],["77/44",2],["77/46",1],["55/65",1],["0/30",1],["0/33",1],["0/28",1],["0/88",1],["0/00",1],["0/43",1]]},{"c":"Linha amarela","t":"f","u":"ml","v":1000,"p":"","s":" (linha amarela)","i":[["Shampoo",4],["Máscara",8],["Condicionador",0]]},{"c":"Linha verde-clara","t":"f","u":"ml","v":1000,"p":"","s":" (linha verde-clara)","i":[["Shampoo",0],["Máscara",1],["Condicionador",3]]},{"c":"Linha laranja","t":"f","u":"ml","v":1000,"p":"","s":" (linha laranja)","i":[["Shampoo",11],["Condicionador",11],["Máscara",8],["Oil",4],["Oil Light",4]]},{"c":"Linha marrom","t":"f","u":"ml","v":1000,"p":"","s":" (linha marrom)","i":[["Shampoo",9],["Condicionador",10],["Máscara",6],["Step 3 - Oil Serum",10]]},{"c":"Linha roxa","t":"f","u":"ml","v":1000,"p":"","s":" (linha roxa)","i":[["Shampoo",4],["Condicionador",4],["Máscara",0],["Step 3 - Shine Spray",7],["Step 2 - Leave in",7]]},{"c":"Tratamentos","t":"f","u":"ml","v":500,"p":"","i":[["Oil Reflection",1],["Step 2",2],["Fusion",1],["Ultimate Smooth",1],["Ultimate Repair",2],["Smooth Filler Pro +",1],["Color Brilliance",1],["Nutri Enrich",1]]},{"c":"Finalização","t":"f","u":"ml","v":250,"p":"","i":[["Spray Extra Volume (rosa)",3],["Spray Bounce (verde)",1],["Spray Glam Mist (amarelo)",0],["Thermal Image",4],["Cera masculina",2]]},{"c":"Finalização","t":"u","u":"un","p":"","i":[["Protetor de testa",1]]},{"c":"Copa","t":"u","u":"un","p":"","i":[["Chocolates",2],["Biscoff",1],["Açúcar mascavo",0],["Açúcar branco",0],["Café",1],["Guardanapos",2],["Água",2],["Chá",1],["Leite",1]]},{"c":"Banheiro e higiene","t":"u","u":"un","p":"","i":[["Papel higiênico",1],["Papel toalha",1],["Creme para mãos",1],["Sabonete para mãos",1],["Absorvente (Always)",1],["Desodorante",1],["Saco de lixo",0]]},{"c":"Limpeza","t":"u","u":"un","p":"","x":1,"i":[["Lenço umedecido (wipe)",0],["Detergente (wash liquid)",0],["Pano (cloth)",0],["Cif",0],["Esponja",0]]}];
 function seed(comQtd){const s=blank();s.lista=true;s.zerado=!comQtd;
   SEED.forEach(g=>g.i.forEach(([nm,q0])=>{const q=comQtd?q0:0;const p={id:uid(),nome:g.p+nm+(g.s||""),categoria:g.c,tipo:g.t==="f"?"fracionavel":"unitario",unidade:g.u,estoqueMin:1};
+    if(g.c==="Color Touch"||g.c==="Koleston"){p.tipo="unitario";p.unidade="un";p.qtd=q;p.custoUnit=0;s.produtos.push(p);return}
     if(/^Linha /.test(g.c)){p.tipo="unitario";p.unidade="un";p.qtd=q;p.custoUnit=0;p.revenda=true;p.precoVenda=0;p.classe="Revenda";s.produtos.push(p);return}
     if(g.t==="f"){p.volumePadrao=g.v;p.custoPadrao=0;s.produtos.push(p);for(let k=0;k<q;k++)s.frascos.push({id:uid(),produtoId:p.id,volume:g.v,custo:0,compradoEm:"2026-11-23",abertoEm:null,finalizadoEm:null,status:"lacrado"})}
     else{p.qtd=q;p.custoUnit=0;if(g.x)p.contar=true;s.produtos.push(p)}}));
@@ -269,7 +270,7 @@ function simular(){
   const useU=(p,d,h)=>{if(p.qtd<1){st.movs.push({id:uid(),produtoId:p.id,tipo:"entrada",qtd:6,custoUnit:p.custoUnit,data:d,hora:"09:00",ts:new Date(d+"T09:00").getTime(),obs:"Compra (simulação)"});p.qtd+=6}
     p.qtd-=1;st.movs.push({id:uid(),produtoId:p.id,tipo:"saida",qtd:1,data:d,hora:h,ts:new Date(d+"T"+h).getTime(),obs:"",rapido:true})};
   const by=c=>P.filter(p=>classeDe(p)===c);const nome=re=>P.filter(p=>re.test(p.nome.toLowerCase()));
-  const cores=by("Coloração").filter(p=>st.frascos.some(f=>f.produtoId===p.id));const popular=cores.slice(0,12);
+  const cores=by("Coloração").filter(p=>p.qtd>0);const popular=cores.slice(0,12);
   const linhas=[];
   const trat=by("Tratamentos"),fin=by("Finalização").filter(p=>p.tipo==="fracionavel");
   const U=re=>nome(re).find(p=>p.tipo==="unitario");
@@ -280,7 +281,7 @@ function simular(){
       const sh=lp.find(p=>/^shampoo/i.test(p.nome)),co=lp.find(p=>/^condicionador/i.test(p.nome)),ma=lp.find(p=>/^m[aá]scara/i.test(p.nome));
       if(rnd()<.3){const rp=pick(by("Revenda"));if(rp){if(rp.qtd<1){st.movs.push({id:uid(),produtoId:rp.id,tipo:"entrada",qtd:4,custoUnit:rp.custoUnit,data:d,hora:"09:00",ts:new Date(d+"T09:00").getTime(),obs:"Compra (simulação)"});rp.qtd+=4}
         rp.qtd-=1;st.movs.push({id:uid(),produtoId:rp.id,tipo:"saida",venda:true,qtd:1,preco:rp.precoVenda,custo:rp.custoUnit,data:d,hora:h,ts:new Date(d+"T"+h).getTime(),obs:""})}}
-      if(rnd()<.45&&cores.length)useF(rnd()<.7?pick(popular):pick(cores),d,h);
+      if(rnd()<.45&&cores.length){const cp=rnd()<.7?pick(popular):pick(cores);useU(cp,d,h);if(rnd()<.3)useU(cp,d,h)};
       if(rnd()<.2&&trat.length)useF(pick(trat),d,h);
       if(rnd()<.35&&fin.length)useF(pick(fin),d,h);
       if(rnd()<.6)useU(U(/caf[eé]/),d,h);if(rnd()<.3)useU(U(/[aá]gua/),d,h);if(rnd()<.15)useU(U(/^ch[aá]/),d,h);if(rnd()<.2)useU(U(/chocolate/),d,h);
@@ -402,6 +403,9 @@ function migrar(){if(!S)return;let mud=false;
   if(S.lista&&!S.zerado&&!S.sim&&!S.usos.length&&!S.movs.length&&!S.frascos.some(f=>f.status!=="lacrado")){S.frascos=[];S.produtos.forEach(p=>{if(p.tipo==="unitario")p.qtd=0});S.zerado=true;mud=true}S.produtos.forEach(p=>{if(p.classe==="Lavatório"){p.classe="Revenda";mud=true}
   if(classeDe(p)==="Revenda"&&p.tipo==="fracionavel"){const fs=S.frascos.filter(f=>f.produtoId===p.id&&f.status!=="finalizado");
     p.tipo="unitario";p.unidade="un";p.qtd=fs.length;p.custoUnit=p.custoPadrao||0;p.revenda=true;p.precoVenda=p.precoVenda||0;
+    const ids=S.frascos.filter(f=>f.produtoId===p.id).map(f=>f.id);S.frascos=S.frascos.filter(f=>f.produtoId!==p.id);S.usos=S.usos.filter(u=>!ids.includes(u.frascoId));mud=true}
+  if(classeDe(p)==="Coloração"&&p.tipo==="fracionavel"){const fs=S.frascos.filter(f=>f.produtoId===p.id&&f.status!=="finalizado");
+    p.tipo="unitario";p.unidade="un";p.qtd=fs.length;p.custoUnit=p.custoPadrao||0;
     const ids=S.frascos.filter(f=>f.produtoId===p.id).map(f=>f.id);S.frascos=S.frascos.filter(f=>f.produtoId!==p.id);S.usos=S.usos.filter(u=>!ids.includes(u.frascoId));mud=true}
   if(classeDe(p)==="Revenda"&&!p.revenda){p.revenda=true;p.precoVenda=p.precoVenda||0;mud=true}});if(mud)save()}
 let classe="";
