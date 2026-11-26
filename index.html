@@ -146,6 +146,9 @@ h2{text-transform:uppercase;letter-spacing:.07em;font-size:.92rem;font-weight:70
 .eyebrow{text-transform:uppercase;letter-spacing:.08em;font-size:.66rem;font-weight:700;color:var(--accent);margin-bottom:1px}
 .pill{text-transform:uppercase;letter-spacing:.05em;font-size:.64rem;padding:3px 8px}
 nav.tabs button span{text-transform:uppercase;letter-spacing:.04em;font-size:.62rem;font-weight:600}
+.swipe-ind{position:fixed;left:0;top:50%;z-index:50;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;opacity:0;pointer-events:none;
+  transform:translate(-40px,-50%);background:rgba(255,255,255,.85);color:var(--fg);box-shadow:var(--shadow);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);transition:background .15s,color .15s}
+.swipe-ind svg{width:22px;height:22px}.swipe-ind.pronto{background:var(--accent);color:#fff}
 /* ---------- vidro ---------- */
 body::after{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
   background:radial-gradient(42% 34% at 8% 6%,var(--blob1),transparent 70%),radial-gradient(38% 30% at 96% 18%,var(--blob2),transparent 70%),
@@ -298,19 +301,36 @@ const ICON={
  ajustes:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg>'};
 const TABS=[["inicio","Início"],["produtos","Produtos"],["uso","Usei"],["historico","Histórico"],["ajustes","Backup"]];
 function renderTabs(){$("#tabs").innerHTML=TABS.map(([k,l])=>`<button type="button" data-tab="${k}" class="${k===tab?"on":""} ${k==="uso"?"use":""}" ${k===tab?'aria-current="page"':""}>${ICON[k]}<span>${l}</span></button>`).join("")}
-$("#tabs").addEventListener("click",e=>{const b=e.target.closest("[data-tab]");if(!b)return;if(b.dataset.tab==="produtos"&&tab==="produtos"){classe="";cat="";busca=""}tab=b.dataset.tab;render();window.scrollTo(0,0)});
+/* ---------- voltar (gesto e botão do celular) ---------- */
+let HIST=false;try{HIST=window.top===window}catch(e){}
+const pilha=[];
+function ir(t,c){if(t===tab&&(c??"")===classe)return;pilha.push({tab,classe,cat,busca});if(pilha.length>30)pilha.shift();tab=t;classe=c??"";cat="";busca="";
+  if(HIST)try{history.pushState({n:pilha.length},"")}catch(e){}render();window.scrollTo(0,0)}
+function voltar(){if($("#modal-root").innerHTML){close();return true}const v=pilha.pop();if(!v)return false;tab=v.tab;classe=v.classe;cat=v.cat;busca=v.busca;render();window.scrollTo(0,0);return true}
+function pedirVoltar(){if(HIST&&(pilha.length||$("#modal-root").innerHTML))history.back();else voltar()}
+if(HIST)window.addEventListener("popstate",()=>{voltar()});
+(function(){let x0=0,y0=0,ok=false;const ind=document.createElement("div");ind.className="swipe-ind";ind.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"/></svg>';document.body.appendChild(ind);
+  document.addEventListener("touchstart",e=>{const t=e.touches[0];x0=t.clientX;y0=t.clientY;ok=e.touches.length===1&&x0<60&&(pilha.length>0||!!$("#modal-root").innerHTML)},{passive:true});
+  document.addEventListener("touchmove",e=>{if(!ok)return;const t=e.touches[0];const dx=t.clientX-x0,dy=Math.abs(t.clientY-y0);if(dy>60&&dy>dx){ok=false;ind.style.opacity=0;return}
+    const k=Math.max(0,Math.min(1,dx/110));ind.style.opacity=k;ind.style.transform=`translate(${Math.min(dx,110)*.6-40}px,-50%) scale(${.7+k*.3})`;ind.classList.toggle("pronto",dx>90)},{passive:true});
+  document.addEventListener("touchend",e=>{if(!ok)return;ok=false;const t=e.changedTouches[0];const dx=t.clientX-x0,dy=Math.abs(t.clientY-y0);ind.style.opacity=0;ind.classList.remove("pronto");if(dx>90&&dy<70)pedirVoltar()},{passive:true});
+  document.addEventListener("touchcancel",()=>{ok=false;ind.style.opacity=0},{passive:true});})();
+$("#tabs").addEventListener("click",e=>{const b=e.target.closest("[data-tab]");if(!b)return;if(b.dataset.tab==="produtos"&&tab==="produtos"){if(classe)ir("produtos","");else{cat="";busca="";render()}return}ir(b.dataset.tab,"")});
 
 function toast(t,undo){const r=$("#toast-root");r.innerHTML=`<div class="toast" role="status"><span>${esc(t)}</span>${undo?'<button type="button" id="tUndo">Desfazer</button>':""}</div>`;
   if(undo)$("#tUndo").onclick=()=>{undo();r.innerHTML=""};clearTimeout(toast.t);toast.t=setTimeout(()=>r.innerHTML="",undo?5000:2400)}
 function modal(title,html,bind){
   $("#modal-root").innerHTML=`<div class="modal-bg" id="mbg"><div class="modal" role="dialog" aria-modal="true" aria-label="${esc(title)}"><div class="modal-head"><h2>${esc(title)}</h2><button type="button" class="x" id="mx" aria-label="Fechar">×</button></div>${html}</div></div>`;
-  $("#mx").onclick=close;$("#mbg").addEventListener("click",e=>{if(e.target.id==="mbg")close()});
+  const jaAberto=!!$("#modal-root .modal-bg[data-h]");
+  $("#mx").onclick=fecharModal;$("#mbg").addEventListener("click",e=>{if(e.target.id==="mbg")fecharModal()});
+  if(HIST){if(!jaAberto)try{history.pushState({m:1},"")}catch(e){}$("#mbg").dataset.h="1"}
   const first=$("#modal-root input:not([type=radio]),#modal-root select");if(first&&window.innerWidth>640)first.focus();
   bind&&bind($("#modal-root .modal"));
 }
 function close(){$("#modal-root").innerHTML=""}
-document.addEventListener("keydown",e=>{if(e.key==="Escape")close()});
-function commit(msg){save();close();render();if(msg)toast(msg)}
+function fecharModal(){if(HIST&&$("#modal-root .modal-bg[data-h]"))history.back();else close()}
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&$("#modal-root").innerHTML)fecharModal()});
+function commit(msg){save();if($("#modal-root").innerHTML)fecharModal();render();if(msg)toast(msg)}
 function confirmBox(el,text,onYes,label="Apagar"){
   el.innerHTML=`<div class="msg err">${esc(text)}</div><div class="btns"><button type="button" class="danger" data-y>${esc(label)}</button><button type="button" data-n>Cancelar</button></div>`;
   el.querySelector("[data-y]").onclick=onYes;el.querySelector("[data-n]").onclick=()=>{el.innerHTML=""};
@@ -322,10 +342,10 @@ function render(){migrar();renderTabs();const a=$("#app");
   const sp=S.produtos.filter(semPreco).length;
   const ban=S.sim?`<div class="banner sim"><span class="small"><b>Simulação de 1 mês.</b> Dados e preços fictícios, só para você ver como o app fica com uso. Seus dados reais estão guardados.</span><button type="button" class="small primary" id="sairSim">Sair da simulação</button></div>`:sp?`<div class="banner"><span class="small"><b>${sp} produto(s) sem preço.</b> Sem o preço o app não calcula o custo por atendimento. Abra o produto e toque em Editar.</span><button type="button" class="small" id="verSem">Ver produtos sem preço</button></div>`:"";
   a.innerHTML=head+ban+({inicio,produtos,uso:telaUso,historico,ajustes}[tab])();
-  const va=$("#verAb");if(va)va.onclick=()=>{buscaU="";tab="uso";render();window.scrollTo(0,0)};
+  const va=$("#verAb");if(va)va.onclick=()=>{buscaU="";ir("uso","")};
   const ss=$("#sairSim");if(ss)ss.onclick=sairSim;const es=$("#entrarSim");if(es)es.onclick=entrarSim;
-  const tm=$("#tMin");if(tm)tm.onclick=()=>{cat="__min";busca="";classe="";tab="produtos";render();window.scrollTo(0,0)};
-  const vs=$("#verSem");if(vs)vs.onclick=()=>{cat="__sem";busca="";classe="";tab="produtos";render()};
+  const tm=$("#tMin");if(tm)tm.onclick=()=>{ir("produtos","");cat="__min";render()};
+  const vs=$("#verSem");if(vs)vs.onclick=()=>{ir("produtos","");cat="__sem";render()};
   bindPage();
 }
 function diasAtras(k){const x=new Date();x.setDate(x.getDate()-k);return x.toISOString().slice(0,10)}
@@ -467,8 +487,8 @@ function bindPage(){
   a.onclick=e=>{const t=e.target.closest("button,[data-prod]");if(!t)return;const d=t.dataset;
     if(t.id==="novoProd")return formProduto();
     if(d.cat!==undefined){cat=d.cat;render();return}
-    if(d.cls){classe=d.cls;cat="";render();window.scrollTo(0,0);return}
-    if(t.id==="voltaCls"){classe="";cat="";render();return}
+    if(d.cls){ir("produtos",d.cls);return}
+    if(t.id==="voltaCls"){pedirVoltar();return}
     if(d.mov)return formMov(d.id,d.mov);
     if(d.comprar)return formComprar(d.comprar);
     if(d.abrir)return abrirFrasco(d.abrir);
