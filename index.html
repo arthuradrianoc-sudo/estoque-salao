@@ -241,6 +241,15 @@ body::after{opacity:.9}
 .nhome .low-r:first-of-type{border-top:0}
 .tiles.t3{grid-template-columns:repeat(3,1fr)}
 .tiles.t3 .tile:last-child{grid-column:auto}
+
+/* ---------- cloud sync ---------- */
+.sync{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:none;border-radius:99px;padding:4px 10px;font-size:.62rem;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin-left:auto;min-height:30px;white-space:nowrap}
+.sync i{width:7px;height:7px;border-radius:50%;background:var(--muted);display:block}
+.sync.ok i{background:var(--ok)}.sync.wait i{background:var(--warn)}.sync.bad i{background:var(--bad)}.sync.run i{background:var(--accent);animation:pulse 1s infinite}
+@keyframes pulse{50%{opacity:.3}}
+header.top{display:flex;align-items:center;gap:8px}
+header.top .brand{min-width:0}
+@media (max-width:480px){.sync{padding:0;width:34px;height:34px;min-height:34px;justify-content:center;flex:none}.sync span{display:none}.sync i{width:9px;height:9px}}
 </style>
 </head><body>
 
@@ -267,7 +276,8 @@ const num=v=>{const x=parseFloat(String(v).replace(",","."));return isFinite(x)?
 let S;
 function blank(){return{produtos:[],frascos:[],usos:[],movs:[],notas:[],exemplo:false}}
 function load(){try{const r=localStorage.getItem(KEY);if(r)return JSON.parse(r)}catch(e){}return null}
-function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+let SYNC_OK=false;
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}if(SYNC_OK)agendarSync()}
 const SEED=[{"c":"Colour Touch","t":"f","u":"ml","v":60,"p":"Colour Touch ","i":[["3/0",3],["4/0",6],["6/0",4],["7/03",3],["6/37",2],["6/3",5],["5/1",5],["7/1",3],["7/19",2],["7/89",4],["8/35",4],["8/38",5],["8/81",4],["8/0",7],["8/05",2],["9/03",3],["9/36",2],["10/81",4],["10/0",2],["10/05",3],["4/71",3],["5/73",3],["5/75",2],["6/7",5],["6/71",4],["6/75",2],["6/73",5],["7/75",2],["9/73",1],["6/35",3],["6/4",2],["6/47",3],["7/4",6],["7/43",4],["8/43",5],["55/65",1]]},{"c":"Koleston","t":"f","u":"ml","v":60,"p":"Koleston ","i":[["4/3",3],["5/1",4],["5/2",2],["6/3",3],["6/1",2],["7/1",7],["7/17",1],["7/31",2],["8/3",6],["9/1",1],["10/3",4],["7/73",2],["8/7",3],["6/7",3],["8/0",3],["6/0",6],["4/0",4],["44/0",4],["66/0",4],["88/0",4],["10/0",1],["4/",1],["6/",2],["8/",2],["10/",2],["12/0",3],["12/89",2],["6/34",4],["6/43",5],["8/34",4],["8/43",4],["55/46",2],["77/44",2],["77/46",1],["55/65",1],["0/30",1],["0/33",1],["0/28",1],["0/88",1],["0/00",1],["0/43",1]]},{"c":"Linha amarela","t":"f","u":"ml","v":1000,"p":"","s":" (linha amarela)","i":[["Shampoo",4],["Máscara",8],["Condicionador",0]]},{"c":"Linha verde-clara","t":"f","u":"ml","v":1000,"p":"","s":" (linha verde-clara)","i":[["Shampoo",0],["Máscara",1],["Condicionador",3]]},{"c":"Linha laranja","t":"f","u":"ml","v":1000,"p":"","s":" (linha laranja)","i":[["Shampoo",11],["Condicionador",11],["Máscara",8],["Oil",4],["Oil Light",4]]},{"c":"Linha marrom","t":"f","u":"ml","v":1000,"p":"","s":" (linha marrom)","i":[["Shampoo",9],["Condicionador",10],["Máscara",6],["Step 3 - Oil Serum",10]]},{"c":"Linha roxa","t":"f","u":"ml","v":1000,"p":"","s":" (linha roxa)","i":[["Shampoo",4],["Condicionador",4],["Máscara",0],["Step 3 - Shine Spray",7],["Step 2 - Leave in",7]]},{"c":"Tratamentos","t":"f","u":"ml","v":500,"p":"","i":[["Oil Reflection",1],["Step 2",2],["Fusion",1],["Ultimate Smooth",1],["Ultimate Repair",2],["Smooth Filler Pro +",1],["Color Brilliance",1],["Nutri Enrich",1]]},{"c":"Finalização","t":"f","u":"ml","v":250,"p":"","i":[["Spray Extra Volume (rosa)",3],["Spray Bounce (verde)",1],["Spray Glam Mist (amarelo)",0],["Thermal Image",4],["Cera masculina",2]]},{"c":"Finalização","t":"u","u":"un","p":"","i":[["Protetor de testa",1]]},{"c":"Copa","t":"u","u":"un","p":"","i":[["Chocolates",2],["Biscoff",1],["Açúcar mascavo",0],["Açúcar branco",0],["Café",1],["Guardanapos",2],["Água",2],["Chá",1],["Leite",1]]},{"c":"Banheiro e higiene","t":"u","u":"un","p":"","i":[["Papel higiênico",1],["Papel toalha",1],["Creme para mãos",1],["Sabonete para mãos",1],["Absorvente (Always)",1],["Desodorante",1],["Saco de lixo",0]]},{"c":"Limpeza","t":"u","u":"un","p":"","x":1,"i":[["Lenço umedecido (wipe)",0],["Detergente (wash liquid)",0],["Pano (cloth)",0],["Cif",0],["Esponja",0]]}];
 function seed(comQtd){const s=blank();s.lista=true;s.zerado=!comQtd;
   SEED.forEach(g=>g.i.forEach(([nm,q0])=>{const q=comQtd?q0:0;const p={id:uid(),nome:g.p+nm+(g.s||""),categoria:g.c,tipo:g.t==="f"?"fracionavel":"unitario",unidade:g.u,estoqueMin:1};
@@ -413,7 +423,7 @@ function confirmBox(el,text,onYes,label="Delete"){
 
 /* ---------- telas ---------- */
 function render(){migrar();renderTabs();const a=$("#app");
-  const head=`<header class="top"><div class="brand"><div class="logo"><img src="${LOGO}" alt="dP"></div><div><h1 class="marca">Danilo Possato</h1><div class="small muted"><span class="studio">Hair Studio</span> · ${new Date().toLocaleDateString("en-IE",{weekday:"long",day:"numeric",month:"long"})}</div></div></div></header>`;
+  const head=`<header class="top"><div class="brand"><div class="logo"><img src="${LOGO}" alt="dP"></div><div><h1 class="marca">Danilo Possato</h1><div class="small muted"><span class="studio">Hair Studio</span> · ${new Date().toLocaleDateString("en-IE",{weekday:"long",day:"numeric",month:"long"})}</div></div></div>${syncBtn()}</header>`;
   const sp=S.produtos.filter(semPreco).length;
   const ban=S.sim?`<div class="banner sim"><span class="small"><b>1-month simulation.</b> Made-up data and prices, just to show how the app looks in use. Your real data is saved.</span><button type="button" class="small primary" id="sairSim">Exit simulation</button></div>`:sp?`<div class="banner"><span class="small"><b>${sp} product(s) without a price.</b> Without a price the app can’t work out costs. Open the product and tap Edit.</span><button type="button" class="small" id="verSem">See products without a price</button></div>`:"";
   a.innerHTML=head+ban+({inicio,produtos,uso:telaUso,notas:telaNotas,historico,ajustes}[tab])();
@@ -421,7 +431,7 @@ function render(){migrar();renderTabs();const a=$("#app");
   const ss=$("#sairSim");if(ss)ss.onclick=sairSim;const es=$("#entrarSim");if(es)es.onclick=entrarSim;
   ["#tMin","#tMin2"].forEach(k=>{const tm=$(k);if(tm)tm.onclick=()=>{ir("produtos","");cat="__min";render()}});
   const vs=$("#verSem");if(vs)vs.onclick=()=>{ir("produtos","");cat="__sem";render()};
-  bindPage();bindNotas();
+  bindPage();bindNotas();const sb=$("#syncB");if(sb)sb.onclick=telaNuvem;
 }
 function diasAtras(k){const x=new Date();x.setDate(x.getDate()-k);return x.toISOString().slice(0,10)}
 function usosEventos(){return[...S.usos.map(u=>({d:u.data,p:u.produtoId,c:custoUso(u)})),...S.movs.filter(m=>m.tipo==="saida"&&!m.venda&&!m.ajuste).map(m=>{const p=prod(m.produtoId);return{d:m.data,p:m.produtoId,c:m.custo!=null?m.qtd*m.custo:(p?m.qtd*(p.custoUnit||0):0),q:m.qtd}})]}
@@ -600,7 +610,9 @@ function historico(){
    return`<div class="item"><div class="row"><span class="grow"><span class="title">${esc(p.nome)}</span><br><span class="small muted">${fdate(e.d)}${e.o.hora?" at "+e.o.hora:""}${e.o.obs?" · "+esc(e.o.obs):""}</span></span><span class="num small"><b>${e.o.tipo==="entrada"?"+":"−"}${n(e.o.qtd)} ${esc(uni(p.unidade))}</b></span></div><div class="row"><span class="pill ${e.o.tipo==="entrada"?"ok":e.o.venda?"frac":""}">${e.o.tipo==="entrada"?"Stock in":e.o.venda?"Sale"+(e.o.preco>0?" · "+brl(e.o.preco):""):"Used"}</span><button type="button" class="small" data-undo="mov:${e.o.id}">Undo</button></div><div data-cf="${e.o.id}"></div></div>`}).join("")}</div>`:`<div class="empty">Nothing recorded yet.</div>`}</div>`;
 }
 function ajustes(){
-  return`<div class="section"><h2>Data backup</h2>
+  return`<div class="section"><h2>Shared salon data</h2><div class="item"><p class="small" style="margin:0">${nuvemOn()?`This phone is <b>connected to the salon</b>. Everything you add appears on the other connected phones.${SY.ultima?` Last sync ${new Date(SY.ultima).toLocaleTimeString("en-IE",{hour:"2-digit",minute:"2-digit"})}.`:""}`:NUVEM.url?"This phone is not connected yet. Connect it with the salon code to share the stock with the other phones.":"Sharing between phones is being set up."}</p>
+  ${NUVEM.url?`<div class="btns"><button type="button" class="${nuvemOn()?"":"primary"}" id="nvAbrir">${nuvemOn()?"Sync details":"Connect this phone"}</button></div>`:""}</div></div>
+  <div class="section"><h2>Data backup</h2>
   <div class="item"><p style="margin:0" class="small">Your data is stored <b>on this device, in this browser</b>. Make a backup now and then, and use it to move the data to another phone or computer.</p>
   <div class="btns"><button type="button" class="primary" id="exp">Copy backup</button><button type="button" id="baixar">Download file</button></div>${(S.notas||[]).length?'<p class="small muted" style="margin:8px 0 0">Invoice photos are only included in <b>Download file</b>.</p>':""}
   <textarea id="expTxt" rows="4" readonly hidden aria-label="Backup"></textarea></div>
@@ -644,10 +656,11 @@ function bindPage(){
     if(t.id==="relista"){confirmBox($("#relistaCf"),"This replaces all current data with the product list, everything at zero.",()=>{S=seed();commit("List reloaded")},"Reload");return}
     if(t.id==="zerarEst"){confirmBox($("#zerarEstCf"),S.sim?"You are in the simulation. Exit it first to reset your real data.":"Set every quantity to zero and delete the history? The products stay saved.",()=>{if(S.sim){sairSim();return}
       S.produtos.forEach(p=>{if(p.tipo==="unitario")p.qtd=0});S.frascos=[];S.usos=[];S.movs=[];commit("Stock reset")},S.sim?"Exit simulation":"Reset");return}
-    if(t.id==="zerar"){confirmBox($("#zerarCf"),"This deletes all products, bottles and history on this device. Make a backup first.",()=>{S=blank();FDB.clear().catch(()=>{});commit("All data deleted")});return}
+    if(t.id==="zerar"){confirmBox($("#zerarCf"),nuvemOn()?"This deletes all products, invoices and history on every phone connected to the salon. Make a backup first.":"This deletes all products, bottles and history on this device. Make a backup first.",()=>{S=blank();FDB.clear().catch(()=>{});commit("All data deleted")});return}
     if(d.nota)return abrirNota(d.nota);
     if(d.nf){fNota=d.nf;render();return}
     if(t.id==="irNotas"){ir("notas","");return}
+    if(t.id==="nvAbrir")return telaNuvem();
     if(d.prod&&t.tagName!=="BUTTON"||d.prod)return detalhe(d.prod);
   };
   const bu=$("#buscaU");if(bu)bu.oninput=()=>{buscaU=bu.value;const pos=bu.selectionStart;render();const nb=$("#buscaU");nb.focus();nb.setSelectionRange(pos,pos)};
@@ -765,8 +778,6 @@ function detalhe(id){const p=prod(id);if(!p)return;
     }});
 }
 
-render();
-
 /* ---------- invoices: photos in IndexedDB, reading on the device ---------- */
 const FDB=(()=>{let p;const db=()=>p||(p=new Promise((ok,er)=>{const r=indexedDB.open("estoque-fotos",1);r.onupgradeneeded=()=>r.result.createObjectStore("notas");r.onsuccess=()=>ok(r.result);r.onerror=()=>er(r.error)}));
   const tx=(m,fn)=>db().then(d=>new Promise((ok,er)=>{const t=d.transaction("notas",m);const q=fn(t.objectStore("notas"));t.oncomplete=()=>ok(q&&q.result);t.onerror=()=>er(t.error);t.onabort=()=>er(t.error)}));
@@ -860,10 +871,10 @@ function formNota(x,foto){const novo=!x;x=x||{};const forn=[...new Set((S.notas|
      if(o.venc!==(lido.venc||x.venc))delete y.termos;else if(lido.termos!=null)y.termos=lido.termos;
      const pg=pagar||!!o.pago;if(pg&&!y.pago)y.pagoEm=today();if(!pg)delete y.pagoEm;y.pago=pg;
      const fim=()=>{if(novo)S.notas.push(y);commit(pagar?"Invoice marked as paid":"Invoice saved")};
-     if(novo&&foto)FDB.put(y.id,foto).then(()=>reduzir(foto,160,.7)).then(t=>FDB.put(y.id+":t",t)).then(fim,()=>{toast("Could not save the photo on this device");fim()});else fim()};
+     if(novo&&foto)FDB.put(y.id,foto).then(()=>reduzir(foto,160,.7)).then(t=>FDB.put(y.id+":t",t)).then(()=>{fim();agendarSync()},()=>{toast("Could not save the photo on this device");fim()});else fim()};
    F.onsubmit=e=>{e.preventDefault();salvar(false)};
    const pb=m.querySelector("#nfPagar");if(pb)pb.onclick=()=>salvar(true);
-   const db=m.querySelector("#nfDel");if(db)db.onclick=()=>confirmBox(m.querySelector("#nfCf"),"Delete this invoice and its photo?",()=>{S.notas=S.notas.filter(n=>n.id!==x.id);FDB.del(x.id).catch(()=>{});FDB.del(x.id+":t").catch(()=>{});commit("Invoice deleted")});
+   const db=m.querySelector("#nfDel");if(db)db.onclick=()=>confirmBox(m.querySelector("#nfCf"),"Delete this invoice and its photo?",()=>{S.notas=S.notas.filter(n=>n.id!==x.id);FDB.del(x.id).catch(()=>{});FDB.del(x.id+":t").catch(()=>{});fotoApagarNuvem(x.id);commit("Invoice deleted")});
    const bb=m.querySelector("#nfBaixar");if(bb)bb.onclick=()=>{const l=document.createElement("a");l.href=foto;l.download=`invoice-${(F.fornecedor.value||"supplier").replace(/[^\w-]+/g,"-").toLowerCase()}-${F.emitida.value||today()}.jpg`;document.body.appendChild(l);l.click();l.remove()};
    if(novo&&foto){const T=m.querySelector("#nfReadT"),B=m.querySelector("#nfBar"),R=m.querySelector("#nfRead");
      lerTexto(foto,p=>{if(!B.isConnected)return;if(p.status==="recognizing text"){T.textContent="Reading the invoice…";B.style.width=Math.round(p.progress*100)+"%"}else{T.textContent="Preparing the reader…";B.style.width="4%"}}).then(txt=>{
@@ -873,6 +884,83 @@ function formNota(x,foto){const novo=!x;x=x||{};const forn=[...new Set((S.notas|
        const ach=["fornecedor","valor","venc"].filter(k=>lido[k]).length;R.innerHTML=`<span class="small">${lido.venc?"Read from the photo. Check the highlighted fields before saving.":ach?"Read from the photo, but no due date was found. Type it in.":"Could not read this photo clearly. Type the details in."}</span>`})
      .catch(()=>{if(R.isConnected)R.innerHTML='<span class="small">Automatic reading is not available right now. Type the details in.</span>'})}
   })}
+
+/* ---------- nuvem: o mesmo estoque em todos os celulares (Supabase) ---------- */
+const NUVEM={url:"",key:""};
+const KC="estoque-codigo",KSY="estoque-sync";
+let SY={versao:null,base:null,ultima:0,fotosUp:[],fotosDel:[]};try{Object.assign(SY,JSON.parse(localStorage.getItem(KSY))||{})}catch(e){}
+const salvaSY=()=>{try{localStorage.setItem(KSY,JSON.stringify(SY))}catch(e){}};
+const codigo=()=>{try{return localStorage.getItem(KC)||""}catch(e){return""}};
+const nuvemOn=()=>!!(NUVEM.url&&NUVEM.key&&codigo()&&SY.versao!=null);
+let syncEst="",syncMsg="";
+function syncBtn(){if(!NUVEM.url)return"";const on=nuvemOn();const k=!on?"":syncEst||"ok";
+  const t=!on?"Not shared":k==="run"?"Syncing":k==="wait"?"Offline":k==="bad"?"Sync problem":"Synced";
+  return`<button type="button" class="sync ${k}" id="syncB" aria-label="Shared data: ${t}"><i></i><span>${t}</span></button>`}
+function setSync(k,m){syncEst=k;syncMsg=m||"";const b=$("#syncB");if(b)b.outerHTML=syncBtn(),$("#syncB")&&($("#syncB").onclick=telaNuvem)}
+async function rpc(fn,body){const h={"Content-Type":"application/json","apikey":NUVEM.key};if(/^eyJ/.test(NUVEM.key))h.Authorization="Bearer "+NUVEM.key;
+  const r=await fetch(NUVEM.url.replace(/\/+$/,"")+"/rest/v1/rpc/"+fn,{method:"POST",headers:h,body:JSON.stringify(body),cache:"no-store"});
+  const t=await r.text();if(!r.ok){const e=new Error("http "+r.status);e.status=r.status;e.body=t;throw e}return t?JSON.parse(t):null}
+const COLS=["produtos","frascos","usos","movs","notas"];const J=x=>JSON.stringify(x);
+function mergeObj(b,l,r){if(!b||typeof b!=="object"||Array.isArray(b))return J(l)===J(b)?r:l;const o={};
+  new Set([...Object.keys(l||{}),...Object.keys(r||{}),...Object.keys(b)]).forEach(k=>{const bv=b[k],lv=l?.[k],rv=r?.[k];
+    let v;if(J(lv)===J(bv))v=rv;else if(J(rv)===J(bv))v=lv;else if(typeof bv==="number"&&typeof lv==="number"&&typeof rv==="number"&&k==="qtd")v=bv+(lv-bv)+(rv-bv);else v=lv;
+    if(v!==undefined)o[k]=v});return o}
+function merge3(b,l,r){b=b||{};const o=mergeObj(b,l,r);
+  COLS.forEach(c=>{const B=new Map((b[c]||[]).map(x=>[x.id,x])),L=new Map((l[c]||[]).map(x=>[x.id,x])),R=new Map((r[c]||[]).map(x=>[x.id,x]));const out=[];
+    const um=id=>{const bb=B.get(id),ll=L.get(id),rr=R.get(id);if(!bb)return rr&&ll?mergeObj(rr,ll,rr):(ll||rr);if(!ll||!rr)return null;return mergeObj(bb,ll,rr)};
+    const vis=new Set();[...R.keys(),...L.keys()].forEach(id=>{if(vis.has(id))return;vis.add(id);const v=um(id);if(v)out.push(v)});o[c]=out});
+  return o}
+let syncT=null,syncRun=false,syncDe=false;
+function agendarSync(ms=1200){if(!nuvemOn())return;clearTimeout(syncT);syncT=setTimeout(sincronizar,ms)}
+async function sincronizar(){if(!nuvemOn()||S.sim)return;if(syncRun){syncDe=true;return}syncRun=true;const c=codigo();
+  try{if(!navigator.onLine)throw Object.assign(new Error("offline"),{off:true});setSync("run");
+    for(let i=0;i<4;i++){const snap=J(S);
+      if(snap!==SY.base){const res=await rpc("estado_set",{c,base:SY.versao,d:JSON.parse(snap)});
+        if(res&&res.ok){SY.versao=res.versao;SY.base=snap;break}
+        const rem=res&&res.dados||blank();const ag=J(S);const m=merge3(SY.base?JSON.parse(SY.base):{},JSON.parse(ag),rem);
+        SY.versao=res.versao;SY.base=J(rem);if(J(S)===ag){S=Object.assign(blank(),m);try{localStorage.setItem(KEY,J(S))}catch(e){}aplicarRemoto()}continue}
+      const v=await rpc("estado_versao",{c});if(v===SY.versao)break;
+      const g=await rpc("estado_get",{c});if($("#modal-root").innerHTML)break;if(J(S)!==snap){syncDe=true;break}
+      S=Object.assign(blank(),g.dados||{});SY.versao=g.versao;SY.base=J(g.dados||{});try{localStorage.setItem(KEY,J(S))}catch(e){}aplicarRemoto();break}
+    SY.ultima=Date.now();salvaSY();await sincFotos(c);setSync("ok")}
+  catch(e){salvaSY();if(e.status===401||e.status===403||/codigo invalido/.test(e.body||"")){setSync("bad","The salon code is no longer valid on this phone.")}else setSync(e.off||!navigator.onLine?"wait":"bad",e.off||!navigator.onLine?"No internet. Changes are kept on this phone and sent when it is back online.":"Could not reach the salon data. It will try again.")}
+  finally{syncRun=false;if(syncDe){syncDe=false;agendarSync(400)}}}
+function aplicarRemoto(){if($("#modal-root").innerHTML)return;render()}
+async function sincFotos(c){const ids=(S.notas||[]).map(x=>x.id);
+  for(const id of SY.fotosDel.slice()){try{await rpc("foto_del",{c,fid:id});SY.fotosDel=SY.fotosDel.filter(x=>x!==id)}catch(e){}}
+  let rem=null;for(const id of ids){if(SY.fotosUp.includes(id))continue;const u=await FDB.get(id).catch(()=>null);
+    if(u){await rpc("foto_put",{c,fid:id,d:u});SY.fotosUp.push(id);salvaSY();continue}
+    if(rem===null)rem=await rpc("foto_ids",{c})||[];if(!rem.includes(id))continue;
+    const d=await rpc("foto_get",{c,fid:id});if(d){await FDB.put(id,d);await FDB.put(id+":t",await reduzir(d,160,.7));SY.fotosUp.push(id);salvaSY();
+      document.querySelectorAll(`[data-nfoto="${id}"]`).forEach(el=>FDB.get(id+":t").then(t=>{if(t)el.style.backgroundImage=`url(${t})`}))}}}
+function fotoApagarNuvem(id){if(!NUVEM.url)return;SY.fotosUp=SY.fotosUp.filter(x=>x!==id);if(!SY.fotosDel.includes(id))SY.fotosDel.push(id);salvaSY();agendarSync()}
+function telaNuvem(){if(!NUVEM.url)return;const on=nuvemOn();
+  modal(on?"Shared salon data":"Connect this phone",on?`<p class="small" style="margin-top:0">${syncMsg?esc(syncMsg):"This phone shares the stock, history and invoices with the other phones connected to the salon. Changes are sent in a few seconds. Without internet they wait on this phone and go out when it is back online."}</p>
+    <p class="small muted">${SY.ultima?"Last sync: "+new Date(SY.ultima).toLocaleString("en-IE",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"}):"Not synced yet."}</p>
+    <div class="btns"><button type="button" class="primary" id="nvJa">Sync now</button><button type="button" id="nvSair">Disconnect this phone</button></div><div id="nvCf"></div>`
+   :`<p class="small" style="margin-top:0">Type the salon code to see the same stock on every phone. You only do this once on each phone.</p>
+    <form id="nvF"><label>Salon code<input name="c" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="possato-…" required></label>
+    <div class="btns"><button type="submit" class="primary">Connect</button></div><div id="nvMsg"></div></form>`,m=>{
+   const ja=m.querySelector("#nvJa");if(ja)ja.onclick=()=>{fecharModal();sincronizar()};
+   const sa=m.querySelector("#nvSair");if(sa)sa.onclick=()=>confirmBox(m.querySelector("#nvCf"),"Stop sharing on this phone? The data stays on this phone, but changes will no longer reach the others.",()=>{try{localStorage.removeItem(KC)}catch(e){}SY={versao:null,base:null,ultima:0,fotosUp:[],fotosDel:[]};salvaSY();setSync("");commit("This phone is no longer shared")},"Disconnect");
+   const F=m.querySelector("#nvF");if(F)F.onsubmit=async e=>{e.preventDefault();const c=F.c.value.trim().toLowerCase();const msg=m.querySelector("#nvMsg");const bt=F.querySelector("button");bt.disabled=true;msg.innerHTML='<p class="small muted">Connecting…</p>';
+     try{const g=await rpc("estado_get",{c});const temNuvem=g&&g.dados&&Array.isArray(g.dados.produtos)&&g.dados.produtos.length;
+       const fim=()=>{try{localStorage.setItem(KC,c)}catch(_){}salvaSY();setSync("ok");commit("Connected to the salon");sincronizar()};
+       if(!temNuvem){SY={versao:g.versao,base:null,ultima:0,fotosUp:[],fotosDel:[]};fim();return}
+       const local=S.produtos.length&&(S.movs.length||S.usos.length||(S.notas||[]).length);
+       const usar=()=>{S=Object.assign(blank(),g.dados);SY={versao:g.versao,base:J(g.dados),ultima:0,fotosUp:[],fotosDel:[]};try{localStorage.setItem(KEY,J(S))}catch(_){}fim()};
+       if(!local)return usar();
+       msg.innerHTML=`<div class="msg">The salon already has ${g.dados.produtos.length} products in the cloud. This phone will show the salon data, and what was only on this phone is replaced. Make a backup first if you need it.</div><div class="btns"><button type="button" class="primary" id="nvUsar">Use the salon data</button></div>`;
+       msg.querySelector("#nvUsar").onclick=usar;bt.disabled=false}
+     catch(err){bt.disabled=false;msg.innerHTML=`<div class="msg err">${err.status&&/codigo invalido|28000/.test(err.body||"")?"This code is not right. Check it and try again.":navigator.onLine?"Could not reach the salon data. Try again in a moment.":"No internet. Connect and try again."}</div>`}}
+  })}
+window.addEventListener("online",()=>agendarSync(200));
+document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")agendarSync(200)});
+setInterval(()=>{if(document.visibilityState==="visible")agendarSync(0)},20000);
+SYNC_OK=true;setTimeout(()=>agendarSync(300),800);
+
+render();
+
 /* ---------- link de instalação com os dados do salão (?setup) ---------- */
 (function(){let q;try{q=new URLSearchParams(location.search)}catch(e){return}if(!q.has("setup"))return;try{history.replaceState(null,"",location.pathname)}catch(e){}
   fetch("inicial.json",{cache:"no-store"}).then(r=>r.json()).then(o=>{if(!o||!Array.isArray(o.produtos))throw 0;
