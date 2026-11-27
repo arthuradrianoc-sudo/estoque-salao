@@ -1,7 +1,7 @@
 {
-  "name": "Estoque do Salão",
-  "short_name": "Estoque",
-  "description": "Controle de estoque do salão: produtos, frascos e custo por atendimento.",
+  "name": "Estoque Danilo Possatto",
+  "short_name": "Possatto",
+  "description": "Controle de estoque do salão Danilo Possatto: produtos, frascos e custo por atendimento.",
   "lang": "pt-PT",
   "start_url": "./",
   "scope": "./",

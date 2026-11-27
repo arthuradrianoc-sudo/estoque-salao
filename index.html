@@ -1,8 +1,8 @@
 <!doctype html><html lang="pt-PT"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icons/apple-touch-icon.png"><link rel="icon" href="icons/icon-192.png">
-<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Estoque"><meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Possatto"><meta name="apple-mobile-web-app-status-bar-style" content="default">
 <style>[hidden]{display:none!important}body{margin:0}:root{padding-top:env(safe-area-inset-top,0px)}</style>
-<title>Estoque do Salão</title>
+<title>Estoque · Danilo Possatto</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <meta name="theme-color" content="#f1eff5">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -339,7 +339,7 @@ function confirmBox(el,text,onYes,label="Apagar"){
 
 /* ---------- telas ---------- */
 function render(){migrar();renderTabs();const a=$("#app");
-  const head=`<header class="top"><div class="brand"><div class="logo">${ICON.produtos}</div><div><h1>Estoque do Salão</h1><div class="small muted">${new Date().toLocaleDateString("pt-BR",{weekday:"long",day:"numeric",month:"long"})}</div></div></div></header>`;
+  const head=`<header class="top"><div class="brand"><div class="logo">${ICON.produtos}</div><div><h1>Danilo Possatto</h1><div class="small muted">Estoque do salão · ${new Date().toLocaleDateString("pt-BR",{weekday:"long",day:"numeric",month:"long"})}</div></div></div></header>`;
   const sp=S.produtos.filter(semPreco).length;
   const ban=S.sim?`<div class="banner sim"><span class="small"><b>Simulação de 1 mês.</b> Dados e preços fictícios, só para você ver como o app fica com uso. Seus dados reais estão guardados.</span><button type="button" class="small primary" id="sairSim">Sair da simulação</button></div>`:sp?`<div class="banner"><span class="small"><b>${sp} produto(s) sem preço.</b> Sem o preço o app não calcula o custo por atendimento. Abra o produto e toque em Editar.</span><button type="button" class="small" id="verSem">Ver produtos sem preço</button></div>`:"";
   a.innerHTML=head+ban+({inicio,produtos,uso:telaUso,historico,ajustes}[tab])();
