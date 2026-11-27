@@ -185,6 +185,44 @@ input,select,textarea{background:rgba(255,255,255,.06);border-color:var(--rim);b
 h1.marca{font-family:"Cormorant Garamond",Georgia,serif;font-weight:600;text-transform:uppercase;letter-spacing:.14em;font-size:1.3rem;line-height:1.1}
 .studio{text-transform:uppercase;letter-spacing:.22em;font-size:.72rem;color:var(--fg);opacity:.8}
 body::after{opacity:.9}
+/* ---------- painel ---------- */
+.seg-per{display:flex;gap:6px}
+.kpis{grid-template-columns:repeat(3,1fr)}
+@media (max-width:560px){.kpis{grid-template-columns:1fr 1fr}.kpis .tile:last-child{grid-column:auto}}
+.delta{font-variant-numeric:tabular-nums}.delta .up,.delta .down{font-weight:600;color:var(--fg)}
+.lc{position:relative;height:150px;margin:6px 0 0 0}
+.lc svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.lc .g{position:absolute;left:0;right:0;border-top:1px dashed var(--line)}.lc .g.base{border-top-style:solid}
+.lc .g span{position:absolute;left:0;top:-16px;font-size:.66rem;color:var(--muted)}
+.lc .hit{position:absolute;inset:0}
+.lc .hit>div{position:absolute;top:0;bottom:0;transform:translateX(-50%)}
+.lc .hit>div>i{display:none;position:absolute;left:50%;width:9px;height:9px;border-radius:50%;background:var(--accent);box-shadow:0 0 0 2px var(--bg);transform:translate(-50%,50%)}
+.lc .hit>div:hover::before,.lc .hit>div.on::before{content:"";position:absolute;left:50%;top:0;bottom:0;border-left:1px solid rgba(255,255,255,.25)}
+.lc .hit>div:hover>i,.lc .hit>div.on>i{display:block}
+.xl{position:relative;height:18px;margin-top:6px}
+.xl span{position:absolute;transform:translateX(-50%);font-size:.66rem;color:var(--muted);white-space:nowrap}
+.xl span:first-child{transform:none}.xl span:last-child{transform:translateX(-100%)}
+.vc{display:grid;gap:3px;height:150px;align-items:end;border-bottom:1px solid var(--line);margin-bottom:22px;padding-top:18px}
+.vc-c{display:flex;flex-direction:column;justify-content:flex-end;align-items:center;height:100%;position:relative;min-width:0;cursor:default}
+.vc-b{width:100%;max-width:26px;background:var(--accent);opacity:.5;border-radius:4px 4px 0 0}
+.vc-b.on,.vc-c:hover .vc-b{opacity:1}
+.vc-v{font-size:.7rem;font-weight:600;margin-bottom:2px;white-space:nowrap}
+.vc-l{position:absolute;bottom:-20px;font-size:.66rem;color:var(--muted);white-space:nowrap}
+.gb .pair{display:flex;gap:2px;align-items:flex-end;height:100%;width:100%;justify-content:center}
+.gb .vc-b{max-width:14px;opacity:1}.gb .vc-b.a{background:var(--accent)}.gb .vc-b.b{background:#0aac23}
+.gb .vc-b:hover{filter:brightness(1.2)}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:.78rem;color:var(--muted)}
+.legend span{display:inline-flex;align-items:center;gap:6px}.sw{width:10px;height:10px;border-radius:3px;display:inline-block}.sw.a{background:var(--accent)}.sw.b{background:#0aac23}
+.dash2{display:grid;grid-template-columns:1fr;gap:16px}
+@media (min-width:700px){.dash2{grid-template-columns:1fr 1fr}}
+.dash2 .card{min-width:0}
+.low{display:flex;flex-direction:column;gap:10px}
+.low-r{display:flex;align-items:center;gap:10px;cursor:pointer}
+.low-r img.thumb{width:34px;height:40px}
+.low-r .title{font-size:.9rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-bottom:5px}
+.low-r .grow{flex:1;min-width:0}.low-q{text-align:right;white-space:nowrap}
+#tip{position:fixed;z-index:60;pointer-events:none;background:rgba(245,240,232,.96);color:#0b0b0c;font-size:.78rem;font-weight:500;padding:6px 10px;border-radius:8px;box-shadow:0 8px 20px -8px rgba(0,0,0,.6);max-width:240px;opacity:0;transition:opacity .1s}
+#tip.on{opacity:1}
 </style>
 </head><body>
 
@@ -350,45 +388,93 @@ function render(){migrar();renderTabs();const a=$("#app");
   a.innerHTML=head+ban+({inicio,produtos,uso:telaUso,historico,ajustes}[tab])();
   const va=$("#verAb");if(va)va.onclick=()=>{buscaU="";ir("uso","")};
   const ss=$("#sairSim");if(ss)ss.onclick=sairSim;const es=$("#entrarSim");if(es)es.onclick=entrarSim;
-  const tm=$("#tMin");if(tm)tm.onclick=()=>{ir("produtos","");cat="__min";render()};
+  ["#tMin","#tMin2"].forEach(k=>{const tm=$(k);if(tm)tm.onclick=()=>{ir("produtos","");cat="__min";render()}});
   const vs=$("#verSem");if(vs)vs.onclick=()=>{ir("produtos","");cat="__sem";render()};
   bindPage();
 }
 function diasAtras(k){const x=new Date();x.setDate(x.getDate()-k);return x.toISOString().slice(0,10)}
 function usosEventos(){return[...S.usos.map(u=>({d:u.data,p:u.produtoId,c:custoUso(u)})),...S.movs.filter(m=>m.tipo==="saida"&&!m.venda&&!m.ajuste).map(m=>{const p=prod(m.produtoId);return{d:m.data,p:m.produtoId,c:p?m.qtd*(p.custoUnit||0):0,q:m.qtd}})]}
-function hbars(rows,unit){const max=Math.max(1,...rows.map(r=>r[1]));
-  return`<div class="hb">${rows.map(([l,v,id])=>`<div class="hb-row" ${id?`data-prod="${id}"`:""} title="${esc(l)}: ${v} ${unit}"><span class="hb-l">${esc(l)}</span><span class="hb-t"><span class="hb-b" style="width:${Math.max(2,v/max*100)}%"></span></span><span class="hb-v num">${v}</span></div>`).join("")}</div>`}
+function hbars(rows,unit,fmt){const max=Math.max(1,...rows.map(r=>r[1]));const f=fmt||(v=>n(v));
+  return`<div class="hb">${rows.map(([l,v,id])=>`<div class="hb-row" ${id?`data-prod="${id}"`:""} data-tip="${esc(l)}: ${esc(f(v))}${unit?" "+unit:""}"><span class="hb-l">${esc(l)}</span><span class="hb-t"><span class="hb-b" style="width:${Math.max(2,v/max*100)}%"></span></span><span class="hb-v num">${esc(f(v))}</span></div>`).join("")}</div>`}
+let per=30;
+const eur0=v=>(isFinite(v)?v:0).toLocaleString("pt-PT",{style:"currency",currency:"EUR",maximumFractionDigits:0});
+const dLbl=(d,o)=>new Date(d+"T12:00:00").toLocaleDateString("pt-PT",o||{day:"numeric",month:"short"});
+function delta(cur,prev,inv){if(!(prev>0))return`<div class="sub">${cur>0?"sem dado anterior":"&nbsp;"}</div>`;const p=(cur-prev)/prev*100;const up=p>=0;
+  return`<div class="sub delta"><span class="${(up!==!!inv)?"up":"down"}">${up?"▲":"▼"} ${p>200?n(cur/prev,0)+"x":n(Math.abs(p),0)+"%"}</span> vs ${per} dias antes</div>`}
+/* buckets: dias (7/30) ou semanas (90) */
+function buckets(){if(per<=30)return[...Array(per)].map((_,i)=>{const d=diasAtras(per-1-i);return{ini:d,fim:d,l:dLbl(d),lc:per===7?dLbl(d,{weekday:"short"}):String(new Date(d+"T12:00:00").getDate())}});
+  return[...Array(13)].map((_,i)=>{const fim=diasAtras((12-i)*7),ini=diasAtras((12-i)*7+6);return{ini,fim,l:`${dLbl(ini)} a ${dLbl(fim)}`,lc:dLbl(ini)}})}
+function lineChart(bk,vals,fmt,unit){const max=Math.max(1,...vals);const N=vals.length;const W=1000,H=100;
+  const x=i=>N===1?W/2:i*(W/(N-1)),y=v=>H-(v/max)*H*0.92;
+  const pts=vals.map((v,i)=>`${x(i).toFixed(1)},${y(v).toFixed(1)}`).join(" ");
+  const step=Math.ceil(N/6);
+  return`<div class="lc" role="img" aria-label="Gráfico de linha"><div class="g" style="top:8%"><span>${esc(fmt(max))}</span></div><div class="g" style="top:54%"><span>${esc(fmt(max/2))}</span></div><div class="g base" style="top:100%"></div>
+  <svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none"><defs><linearGradient id="lg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--accent)" stop-opacity=".35"/><stop offset="1" stop-color="var(--accent)" stop-opacity="0"/></linearGradient></defs>
+  <polygon points="0,${H} ${pts} ${W},${H}" fill="url(#lg)"/><polyline points="${pts}" fill="none" stroke="var(--accent)" stroke-width="2" vector-effect="non-scaling-stroke" stroke-linejoin="round" stroke-linecap="round"/></svg>
+  <div class="hit">${vals.map((v,i)=>`<div data-tip="${esc(bk[i].l)}: ${esc(fmt(v))} ${unit}" style="${N>1?`left:${(x(i)/W*100).toFixed(2)}%`:"left:50%"};width:${100/N}%"><i style="bottom:${(100-y(v)).toFixed(1)}%"></i></div>`).join("")}</div></div>
+  <div class="xl">${bk.map((b,i)=>`<span style="left:${(N>1?x(i)/W*100:50).toFixed(2)}%">${i%step===0||i===N-1?esc(b.lc):""}</span>`).join("")}</div>`}
+function colChart(rows,fmt,unit,hl){const max=Math.max(1,...rows.map(r=>r.v));
+  return`<div class="vc" style="grid-template-columns:repeat(${rows.length},1fr)">${rows.map((r,i)=>`<div class="vc-c" data-tip="${esc(r.tip||r.l)}: ${esc(fmt(r.v))} ${unit}"><span class="vc-v num">${r.v&&(r.v===max||i===hl)?esc(fmt(r.v)):""}</span><span class="vc-b${i===hl||r.v===max?" on":""}" style="height:${r.v?Math.max(3,r.v/max*100):0}%"></span><span class="vc-l">${esc(r.l)}</span></div>`).join("")}</div>`}
 function inicio(){
-  const ev=usosEventos();const d30=diasAtras(29);const ev30=ev.filter(e=>e.d>=d30);
-  const hoje=ev.filter(e=>e.d===today()).length;const gasto30=ev30.reduce((a,e)=>a+e.c,0);
+  const ev=usosEventos();const q=e=>e.q||1;
+  const ini=diasAtras(per-1),iniAnt=diasAtras(2*per-1);
+  const evP=ev.filter(e=>e.d>=ini),evA=ev.filter(e=>e.d>=iniAnt&&e.d<ini);
+  const usos=evP.reduce((a,e)=>a+q(e),0),usosA=evA.reduce((a,e)=>a+q(e),0);
+  const gasto=evP.reduce((a,e)=>a+e.c,0),gastoA=evA.reduce((a,e)=>a+e.c,0);
+  const vAll=S.movs.filter(m=>m.venda);const vP=vAll.filter(m=>m.data>=ini),vA=vAll.filter(m=>m.data>=iniAnt&&m.data<ini);
+  const fat=a=>a.reduce((s,m)=>s+(m.preco||0)*m.qtd,0),luc=a=>a.reduce((s,m)=>s+((m.preco||0)-(m.custo||0))*m.qtd,0),qv=a=>a.reduce((s,m)=>s+m.qtd,0);
+  const receita=fat(vP),lucro=luc(vP);
+  const valorEst=S.produtos.reduce((a,p)=>a+estoqueProduto(p).valor,0);
   const alert=S.produtos.filter(abaixo);const abertos=S.frascos.filter(f=>f.status==="aberto");
-  // por dia (14 dias)
-  const dias=[...Array(14)].map((_,i)=>{const d=diasAtras(13-i);return[d,ev.filter(e=>e.d===d).length]});
-  const maxD=Math.max(1,...dias.map(x=>x[1]));const wd=["dom","seg","ter","qua","qui","sex","sáb"];
-  const colunas=`<div class="cols" role="img" aria-label="Usos por dia nos últimos 14 dias">${dias.map(([d,v],i)=>{const dt=new Date(d+"T12:00:00");const isHoje=i===13;
-    return`<div class="col" title="${dt.toLocaleDateString("pt-PT",{weekday:"long",day:"numeric",month:"short"})}: ${v} uso(s)"><span class="col-v num">${v&&(v===maxD||isHoje)?v:""}</span><span class="col-b${isHoje?" hoje":""}" style="height:${v?Math.max(4,v/maxD*100):0}%"></span><span class="col-l">${isHoje?"hoje":(i%2?"":dt.getDate())}</span></div>`}).join("")}</div>`;
-  // mais usados
-  const cont={};ev30.forEach(e=>{cont[e.p]=(cont[e.p]||0)+(e.q||1)});
+  const temRev=S.produtos.some(p=>p.revenda);const vazio=`<div class="empty small">O gráfico aparece quando você começar a tocar em <b>Usei</b>.</div>`;
+  const bk=buckets();const inB=(d,b)=>d>=b.ini&&d<=b.fim;
+  const usoS=bk.map(b=>ev.filter(e=>inB(e.d,b)).reduce((a,e)=>a+q(e),0));
+  const vendS=bk.map(b=>fat(vAll.filter(m=>inB(m.data,b))));
+  // semanas: gasto x faturado (8 semanas)
+  const sem=[...Array(8)].map((_,i)=>{const fim=diasAtras((7-i)*7),ini=diasAtras((7-i)*7+6);return{l:dLbl(ini),t:`${dLbl(ini)} a ${dLbl(fim)}`,g:ev.filter(e=>e.d>=ini&&e.d<=fim).reduce((a,e)=>a+e.c,0),f:fat(vAll.filter(m=>m.data>=ini&&m.data<=fim))}});
+  const maxS=Math.max(1,...sem.map(x=>Math.max(x.g,x.f)));
+  const semChart=`<div class="legend"><span><i class="sw a"></i>Gasto com produtos</span>${temRev?`<span><i class="sw b"></i>Faturado em vendas</span>`:""}</div>
+    <div class="vc gb" style="grid-template-columns:repeat(8,1fr)">${sem.map(x=>`<div class="vc-c"><span class="pair"><span class="vc-b a" style="height:${x.g?Math.max(3,x.g/maxS*100):0}%" data-tip="Semana ${esc(x.t)} · gasto: ${esc(brl(x.g))}"></span>${temRev?`<span class="vc-b b" style="height:${x.f?Math.max(3,x.f/maxS*100):0}%" data-tip="Semana ${esc(x.t)} · faturado: ${esc(brl(x.f))}"></span>`:""}</span><span class="vc-l">${esc(x.l)}</span></div>`).join("")}</div>`;
+  // dia da semana
+  const wd=["Dom","Seg","Ter","Qua","Qui","Sex","Sáb"],wdL=["domingo","segunda","terça","quarta","quinta","sexta","sábado"];const ws=[0,0,0,0,0,0,0];
+  evP.forEach(e=>{ws[new Date(e.d+"T12:00:00").getDay()]+=q(e)});const ordem=[1,2,3,4,5,6,0];
+  const wdRows=ordem.map(i=>({l:wd[i],tip:wdL[i],v:ws[i]}));const melhor=ordem[wdRows.reduce((bi,r,i,a)=>r.v>a[bi].v?i:bi,0)];
+  // rankings
+  const cont={};evP.forEach(e=>{cont[e.p]=(cont[e.p]||0)+q(e)});
   const top=Object.entries(cont).map(([id,v])=>[prod(id)?.nome||"?",v,id]).sort((a,b)=>b[1]-a[1]).slice(0,8);
-  const porCls={};ev30.forEach(e=>{const p=prod(e.p);if(p){const c=classeDe(p);porCls[c]=(porCls[c]||0)+(e.q||1)}});
-  const cls=Object.entries(porCls).map(([c,v])=>[nomeCls(c),v]).sort((a,b)=>b[1]-a[1]);
-  const vend=S.movs.filter(m=>m.venda&&m.data>=d30);const receita=vend.reduce((a,m)=>a+(m.preco||0)*m.qtd,0);const lucro=vend.reduce((a,m)=>a+((m.preco||0)-(m.custo||0))*m.qtd,0);
-  const vc={};vend.forEach(m=>{vc[m.produtoId]=(vc[m.produtoId]||0)+m.qtd});const topV=Object.entries(vc).map(([id,v])=>[prod(id)?.nome||"?",v,id]).sort((a,b)=>b[1]-a[1]).slice(0,5);
-  const temRev=S.produtos.some(p=>p.revenda);
-  const vendasCard=temRev?`<div class="card"><div class="section-head"><h2>Vendas</h2><span class="small muted">últimos 30 dias</span></div>
-    <div class="kv"><div><span>Produtos vendidos</span><b>${vend.length}</b></div><div><span>Faturado</span><b>${brl(receita)}</b></div><div><span>Lucro</span><b>${brl(lucro)}</b></div></div>
-    ${topV.length?hbars(topV,"vendido(s)"):`<div class="empty small">Toque em <b>Vendi</b> em Produtos › Produtos de venda quando vender um produto.</div>`}</div>`:"";
-  const vazio=`<div class="empty small">O gráfico aparece quando você começar a tocar em <b>Usei</b>.</div>`;
+  const vc={};vP.forEach(m=>{vc[m.produtoId]=(vc[m.produtoId]||0)+m.qtd});const topV=Object.entries(vc).map(([id,v])=>[prod(id)?.nome||"?",v,id]).sort((a,b)=>b[1]-a[1]).slice(0,8);
+  const gc={};evP.forEach(e=>{const p=prod(e.p);if(p&&e.c>0){const c=classeDe(p);gc[c]=(gc[c]||0)+e.c}});
+  const gCls=Object.entries(gc).map(([c,v])=>[nomeCls(c),v]).sort((a,b)=>b[1]-a[1]);
+  const uc={};evP.forEach(e=>{const p=prod(e.p);if(p){const c=classeDe(p);uc[c]=(uc[c]||0)+q(e)}});
+  const uCls=Object.entries(uc).map(([c,v])=>[nomeCls(c),v]).sort((a,b)=>b[1]-a[1]);
+  const ec={};S.produtos.forEach(p=>{const v=estoqueProduto(p).valor;if(v>0){const c=classeDe(p);ec[c]=(ec[c]||0)+v}});
+  const eCls=Object.entries(ec).map(([c,v])=>[nomeCls(c),v]).sort((a,b)=>b[1]-a[1]);
+  const baixo=alert.map(p=>{const e=estoqueProduto(p);return{p,q:e.qtd,min:p.estoqueMin,r:e.qtd/p.estoqueMin}}).sort((a,b)=>a.r-b.r);
+  const baixoHtml=baixo.length?`<div class="low">${baixo.slice(0,6).map(x=>`<div class="low-r" data-prod="${x.p.id}">${thumb(x.p)}<div class="grow"><div class="title">${esc(x.p.nome)}</div><div class="bar"><span style="width:${Math.min(100,x.r*100)}%;background:${x.q<=0?"var(--bad)":"var(--warn)"}"></span></div></div><div class="low-q num"><b>${n(x.q)}</b><span class="small muted"> de ${n(x.min)}</span></div></div>`).join("")}</div>${baixo.length>6?`<button type="button" id="tMin2">Ver os ${baixo.length} produtos</button>`:""}`
+    :`<div class="empty small">${S.produtos.some(p=>p.estoqueMin>0)?"Nada abaixo do mínimo. Tudo em dia.":"Defina o <b>estoque mínimo</b> em Editar para o app avisar quando precisar comprar."}</div>`;
   const simBox=!S.sim&&!ev.length?`<div class="card"><div class="section-head"><h2>Quer ver como fica com uso?</h2></div><p class="small muted" style="margin:0">Gere um mês fictício de atendimentos para ver os gráficos e os custos funcionando. Seus dados não são apagados.</p><div class="btns"><button type="button" class="primary" id="entrarSim">Ver simulação de 1 mês</button></div></div>`:"";
-  return simBox+`<div class="tiles t4">
-    <div class="tile"><div class="lbl">Usos hoje</div><div class="val num">${hoje}</div><div class="sub">toques em Usei</div></div>
-    <div class="tile"><div class="lbl">Usos em 30 dias</div><div class="val num">${ev30.length}</div><div class="sub">atendimentos e itens</div></div>
-    <div class="tile"><div class="lbl">Gasto em 30 dias</div><div class="val num">${brl(gasto30)}</div><div class="sub">${S.produtos.some(semPreco)?"só produtos com preço":"custo dos usos"}</div></div>
+  const perTxt=per===90?"últimos 90 dias, por semana":`últimos ${per} dias`;
+  const card=(t,sub,body,cls="")=>`<div class="card ${cls}"><div class="section-head"><h2>${t}</h2><span class="small muted">${sub}</span></div>${body}</div>`;
+  return simBox+`<div class="section-head"><h2>Painel</h2><div class="seg-per" role="group" aria-label="Período">${[7,30,90].map(d=>`<button type="button" class="chip${per===d?" on":""}" data-per="${d}">${d} dias</button>`).join("")}</div></div>
+  <div class="tiles kpis">
+    <div class="tile"><div class="lbl">Usos</div><div class="val num">${n(usos,0)}</div>${delta(usos,usosA)}</div>
+    <div class="tile"><div class="lbl">Gasto com produtos</div><div class="val num">${brl(gasto)}</div>${delta(gasto,gastoA,true)}</div>
+    ${temRev?`<div class="tile"><div class="lbl">Faturado em vendas</div><div class="val num">${brl(receita)}</div>${delta(receita,fat(vA))}</div>
+    <div class="tile"><div class="lbl">Lucro nas vendas</div><div class="val num">${brl(lucro)}</div><div class="sub">${n(qv(vP),0)} produto(s) vendido(s)</div></div>`:""}
+    <div class="tile"><div class="lbl">Valor em estoque</div><div class="val num">${brl(valorEst)}</div><div class="sub">${S.produtos.some(semPreco)?"só produtos com preço":"pelo preço de custo"}</div></div>
     <div class="tile click" id="tMin"><div class="lbl">Precisa comprar</div><div class="val num" style="color:${alert.length?"var(--warn)":"var(--ok)"}">${alert.length}</div><div class="sub">${alert.length?"toque para ver a lista":"tudo em dia"}</div></div></div>
-  ${vendasCard}
-  <div class="card"><div class="section-head"><h2>Usos por dia</h2><span class="small muted">últimos 14 dias</span></div>${ev.length?colunas:vazio}</div>
-  <div class="card"><div class="section-head"><h2>Produtos mais usados</h2><span class="small muted">últimos 30 dias</span></div>${top.length?hbars(top,"uso(s)"):vazio}</div>
-  <div class="card"><div class="section-head"><h2>Usos por classe</h2><span class="small muted">últimos 30 dias</span></div>${cls.length?hbars(cls,"uso(s)"):vazio}</div>
+  ${card("Usos ao longo do tempo",perTxt,ev.length?lineChart(bk,usoS,v=>n(v,0),"uso(s)"):vazio)}
+  ${temRev?card("Vendas ao longo do tempo",perTxt,vAll.length?colChart(bk.map((b,i)=>({l:per===30?(i%5===0||i===bk.length-1?b.lc:""):b.lc,tip:b.l,v:vendS[i]})),eur0,"faturado",bk.length-1):`<div class="empty small">Toque em <b>Vendi</b> em Produtos › Produtos de venda quando vender um produto.</div>`):""}
+  ${card("Dinheiro por semana","últimas 8 semanas",ev.length||vAll.length?semChart:vazio)}
+  <div class="dash2">
+  ${card("Dias mais movimentados",evP.length?`mais cheio: ${wdL[melhor]}`:perTxt,evP.length?colChart(wdRows,v=>n(v,0),"uso(s)",-1):vazio)}
+  ${card("Usos por classe",perTxt,uCls.length?hbars(uCls,"uso(s)"):vazio)}
+  ${card("Produtos mais usados",perTxt,top.length?hbars(top,"uso(s)"):vazio)}
+  ${temRev?card("Produtos mais vendidos",perTxt,topV.length?hbars(topV,"vendido(s)"):`<div class="empty small">Nenhuma venda no período.</div>`):""}
+  ${card("Gasto por classe",perTxt,gCls.length?hbars(gCls,"",eur0):`<div class="empty small">Aparece quando os produtos usados tiverem preço.</div>`)}
+  ${card("Valor em estoque por classe","agora",eCls.length?hbars(eCls,"",eur0):`<div class="empty small">Aparece quando houver produtos com preço em estoque.</div>`)}
+  </div>
+  ${card("Estoque baixo",`${baixo.length} abaixo do mínimo`,baixoHtml)}
   <div class="section"><div class="section-head"><h2>Frascos abertos agora</h2><span class="small muted">${abertos.length}</span></div>
     ${abertos.length?`<div class="list">${abertos.slice(0,5).map(frascoCard).join("")}</div>${abertos.length>5?`<button type="button" id="verAb">Ver os ${abertos.length} frascos abertos</button>`:""}`:`<div class="empty">Nenhum frasco aberto. Ao tocar em Usei num produto, o próximo frasco abre sozinho.</div>`}</div>`;
 }
@@ -495,6 +581,7 @@ function bindPage(){
   const a=$("#app");
   a.onclick=e=>{const t=e.target.closest("button,[data-prod]");if(!t)return;const d=t.dataset;
     if(t.id==="novoProd")return formProduto();
+    if(d.per){per=+d.per;render();return}
     if(d.cat!==undefined){cat=d.cat;render();return}
     if(d.cls){ir("produtos",d.cls);return}
     if(t.id==="voltaCls"){pedirVoltar();return}
@@ -637,6 +724,16 @@ function detalhe(id){const p=prod(id);if(!p)return;
 }
 
 render();
+})();
+
+/* ---------- dica ao passar/tocar nos gráficos ---------- */
+(function(){const t=document.createElement("div");t.id="tip";t.setAttribute("role","tooltip");document.body.appendChild(t);let cur=null;
+  const show=(el,x,y)=>{if(cur&&cur!==el)cur.classList.remove("on");cur=el;el.classList.add("on");t.textContent=el.dataset.tip;t.classList.add("on");
+    const r=t.getBoundingClientRect();let L=x-r.width/2,T=y-r.height-14;L=Math.max(8,Math.min(innerWidth-r.width-8,L));if(T<8)T=y+18;t.style.left=L+"px";t.style.top=T+"px"};
+  const hide=()=>{t.classList.remove("on");if(cur)cur.classList.remove("on");cur=null};
+  document.addEventListener("pointermove",e=>{const el=e.target.closest&&e.target.closest("[data-tip]");if(el)show(el,e.clientX,e.clientY);else if(e.pointerType==="mouse")hide()});
+  document.addEventListener("pointerdown",e=>{const el=e.target.closest&&e.target.closest("[data-tip]");if(el)show(el,e.clientX,e.clientY);else hide()});
+  addEventListener("scroll",hide,{passive:true});
 })();
 </script>
 <script>if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));</script>
