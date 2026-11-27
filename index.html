@@ -99,7 +99,7 @@ th:first-child,td:first-child{text-align:left}
 th{font-weight:600;color:var(--muted);font-size:.75rem;text-transform:uppercase;letter-spacing:.04em}
 nav.tabs{position:fixed;left:0;right:0;bottom:0;z-index:20;background:var(--surface);border-top:1px solid var(--line);
   padding:6px max(8px,env(safe-area-inset-right,0px)) calc(6px + env(safe-area-inset-bottom,0px)) max(8px,env(safe-area-inset-left,0px))}
-nav.tabs .in{max-width:760px;margin:0 auto;display:grid;grid-template-columns:repeat(5,1fr);gap:4px}
+nav.tabs .in{max-width:760px;margin:0 auto;display:grid;grid-template-columns:repeat(6,1fr);gap:3px}
 nav.tabs button{border:0;background:none;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:.72rem;font-weight:500;color:var(--muted);padding:6px 2px;min-height:52px}
 nav.tabs button svg{width:22px;height:22px}
 nav.tabs button.on{color:var(--accent)}
@@ -223,6 +223,24 @@ body::after{opacity:.9}
 .low-r .grow{flex:1;min-width:0}.low-q{text-align:right;white-space:nowrap}
 #tip{position:fixed;z-index:60;pointer-events:none;background:rgba(245,240,232,.96);color:#0b0b0c;font-size:.78rem;font-weight:500;padding:6px 10px;border-radius:8px;box-shadow:0 8px 20px -8px rgba(0,0,0,.6);max-width:240px;opacity:0;transition:opacity .1s}
 #tip.on{opacity:1}
+
+/* ---------- invoices ---------- */
+.nthumb{width:46px;height:58px;flex:none;border-radius:10px;background:var(--line) center/cover no-repeat;border:1px solid var(--line)}
+.item.nota{cursor:pointer}
+.item.nota .title{margin:2px 0 4px}
+.nfoto{border-radius:12px;overflow:auto;max-height:46vh;background:#000;border:1px solid var(--line);-webkit-overflow-scrolling:touch}
+.nfoto img{display:block;width:100%;height:auto}
+.nfoto.zoom img{width:240%}
+.nread{display:flex;align-items:center;gap:8px;margin:10px 0 2px}
+.nread .bar{flex:1;height:6px;border-radius:99px;background:var(--line);overflow:hidden}
+.nread .bar i{display:block;height:100%;width:0;background:var(--accent);transition:width .2s}
+.ngrid{display:grid;grid-template-columns:1fr 1fr;gap:0 10px}
+.ngrid .full{grid-column:1/-1}
+.ngot{outline:1px solid var(--accent);outline-offset:1px}
+.nhome .low-r{padding:8px 0;border-top:1px solid var(--line)}
+.nhome .low-r:first-of-type{border-top:0}
+.tiles.t3{grid-template-columns:repeat(3,1fr)}
+.tiles.t3 .tile:last-child{grid-column:auto}
 </style>
 </head><body>
 
@@ -247,7 +265,7 @@ const num=v=>{const x=parseFloat(String(v).replace(",","."));return isFinite(x)?
 
 /* ---------- dados ---------- */
 let S;
-function blank(){return{produtos:[],frascos:[],usos:[],movs:[],exemplo:false}}
+function blank(){return{produtos:[],frascos:[],usos:[],movs:[],notas:[],exemplo:false}}
 function load(){try{const r=localStorage.getItem(KEY);if(r)return JSON.parse(r)}catch(e){}return null}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
 const SEED=[{"c":"Colour Touch","t":"f","u":"ml","v":60,"p":"Colour Touch ","i":[["3/0",3],["4/0",6],["6/0",4],["7/03",3],["6/37",2],["6/3",5],["5/1",5],["7/1",3],["7/19",2],["7/89",4],["8/35",4],["8/38",5],["8/81",4],["8/0",7],["8/05",2],["9/03",3],["9/36",2],["10/81",4],["10/0",2],["10/05",3],["4/71",3],["5/73",3],["5/75",2],["6/7",5],["6/71",4],["6/75",2],["6/73",5],["7/75",2],["9/73",1],["6/35",3],["6/4",2],["6/47",3],["7/4",6],["7/43",4],["8/43",5],["55/65",1]]},{"c":"Koleston","t":"f","u":"ml","v":60,"p":"Koleston ","i":[["4/3",3],["5/1",4],["5/2",2],["6/3",3],["6/1",2],["7/1",7],["7/17",1],["7/31",2],["8/3",6],["9/1",1],["10/3",4],["7/73",2],["8/7",3],["6/7",3],["8/0",3],["6/0",6],["4/0",4],["44/0",4],["66/0",4],["88/0",4],["10/0",1],["4/",1],["6/",2],["8/",2],["10/",2],["12/0",3],["12/89",2],["6/34",4],["6/43",5],["8/34",4],["8/43",4],["55/46",2],["77/44",2],["77/46",1],["55/65",1],["0/30",1],["0/33",1],["0/28",1],["0/88",1],["0/00",1],["0/43",1]]},{"c":"Linha amarela","t":"f","u":"ml","v":1000,"p":"","s":" (linha amarela)","i":[["Shampoo",4],["Máscara",8],["Condicionador",0]]},{"c":"Linha verde-clara","t":"f","u":"ml","v":1000,"p":"","s":" (linha verde-clara)","i":[["Shampoo",0],["Máscara",1],["Condicionador",3]]},{"c":"Linha laranja","t":"f","u":"ml","v":1000,"p":"","s":" (linha laranja)","i":[["Shampoo",11],["Condicionador",11],["Máscara",8],["Oil",4],["Oil Light",4]]},{"c":"Linha marrom","t":"f","u":"ml","v":1000,"p":"","s":" (linha marrom)","i":[["Shampoo",9],["Condicionador",10],["Máscara",6],["Step 3 - Oil Serum",10]]},{"c":"Linha roxa","t":"f","u":"ml","v":1000,"p":"","s":" (linha roxa)","i":[["Shampoo",4],["Condicionador",4],["Máscara",0],["Step 3 - Shine Spray",7],["Step 2 - Leave in",7]]},{"c":"Tratamentos","t":"f","u":"ml","v":500,"p":"","i":[["Oil Reflection",1],["Step 2",2],["Fusion",1],["Ultimate Smooth",1],["Ultimate Repair",2],["Smooth Filler Pro +",1],["Color Brilliance",1],["Nutri Enrich",1]]},{"c":"Finalização","t":"f","u":"ml","v":250,"p":"","i":[["Spray Extra Volume (rosa)",3],["Spray Bounce (verde)",1],["Spray Glam Mist (amarelo)",0],["Thermal Image",4],["Cera masculina",2]]},{"c":"Finalização","t":"u","u":"un","p":"","i":[["Protetor de testa",1]]},{"c":"Copa","t":"u","u":"un","p":"","i":[["Chocolates",2],["Biscoff",1],["Açúcar mascavo",0],["Açúcar branco",0],["Café",1],["Guardanapos",2],["Água",2],["Chá",1],["Leite",1]]},{"c":"Banheiro e higiene","t":"u","u":"un","p":"","i":[["Papel higiênico",1],["Papel toalha",1],["Creme para mãos",1],["Sabonete para mãos",1],["Absorvente (Always)",1],["Desodorante",1],["Saco de lixo",0]]},{"c":"Limpeza","t":"u","u":"un","p":"","x":1,"i":[["Lenço umedecido (wipe)",0],["Detergente (wash liquid)",0],["Pano (cloth)",0],["Cif",0],["Esponja",0]]}];
@@ -350,12 +368,13 @@ function sairSim(){let r=null;try{r=JSON.parse(localStorage.getItem(KEY+"-real")
 /* ---------- UI base ---------- */
 let tab="inicio";
 const ICON={
+ notas:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6M9 16h3"/></svg>',
  inicio:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/></svg>',
  produtos:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6v4H9z"/><path d="M8 7h8l1 3v10a1 1 0 0 1-1 1H8a1 1 0 0 1-1-1V10z"/></svg>',
  uso:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>',
  historico:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>',
  ajustes:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg>'};
-const TABS=[["inicio","Home"],["produtos","Products"],["uso","Used"],["historico","History"],["ajustes","Backup"]];
+const TABS=[["inicio","Home"],["produtos","Products"],["uso","Used"],["notas","Invoices"],["historico","History"],["ajustes","Backup"]];
 function renderTabs(){$("#tabs").innerHTML=TABS.map(([k,l])=>`<button type="button" data-tab="${k}" class="${k===tab?"on":""} ${k==="uso"?"use":""}" ${k===tab?'aria-current="page"':""}>${ICON[k]}<span>${l}</span></button>`).join("")}
 /* ---------- voltar (gesto e botão do celular) ---------- */
 let HIST=false;try{HIST=window.top===window}catch(e){}
@@ -397,12 +416,12 @@ function render(){migrar();renderTabs();const a=$("#app");
   const head=`<header class="top"><div class="brand"><div class="logo"><img src="${LOGO}" alt="dP"></div><div><h1 class="marca">Danilo Possato</h1><div class="small muted"><span class="studio">Hair Studio</span> · ${new Date().toLocaleDateString("en-IE",{weekday:"long",day:"numeric",month:"long"})}</div></div></div></header>`;
   const sp=S.produtos.filter(semPreco).length;
   const ban=S.sim?`<div class="banner sim"><span class="small"><b>1-month simulation.</b> Made-up data and prices, just to show how the app looks in use. Your real data is saved.</span><button type="button" class="small primary" id="sairSim">Exit simulation</button></div>`:sp?`<div class="banner"><span class="small"><b>${sp} product(s) without a price.</b> Without a price the app can’t work out costs. Open the product and tap Edit.</span><button type="button" class="small" id="verSem">See products without a price</button></div>`:"";
-  a.innerHTML=head+ban+({inicio,produtos,uso:telaUso,historico,ajustes}[tab])();
+  a.innerHTML=head+ban+({inicio,produtos,uso:telaUso,notas:telaNotas,historico,ajustes}[tab])();
   const va=$("#verAb");if(va)va.onclick=()=>{buscaU="";ir("uso","")};
   const ss=$("#sairSim");if(ss)ss.onclick=sairSim;const es=$("#entrarSim");if(es)es.onclick=entrarSim;
   ["#tMin","#tMin2"].forEach(k=>{const tm=$(k);if(tm)tm.onclick=()=>{ir("produtos","");cat="__min";render()}});
   const vs=$("#verSem");if(vs)vs.onclick=()=>{ir("produtos","");cat="__sem";render()};
-  bindPage();
+  bindPage();bindNotas();
 }
 function diasAtras(k){const x=new Date();x.setDate(x.getDate()-k);return x.toISOString().slice(0,10)}
 function usosEventos(){return[...S.usos.map(u=>({d:u.data,p:u.produtoId,c:custoUso(u)})),...S.movs.filter(m=>m.tipo==="saida"&&!m.venda&&!m.ajuste).map(m=>{const p=prod(m.produtoId);return{d:m.data,p:m.produtoId,c:m.custo!=null?m.qtd*m.custo:(p?m.qtd*(p.custoUnit||0):0),q:m.qtd}})]}
@@ -467,7 +486,7 @@ function inicio(){
   const simBox=!S.sim&&!ev.length?`<div class="card"><div class="section-head"><h2>Want to see it in use?</h2></div><p class="small muted" style="margin:0">Generate a made-up month of clients to see the charts and costs working. Your data is not deleted.</p><div class="btns"><button type="button" class="primary" id="entrarSim">See 1-month simulation</button></div></div>`:"";
   const perTxt=per===90?"last 90 days, by week":`last ${per} days`;
   const card=(t,sub,body,cls="")=>`<div class="card ${cls}"><div class="section-head"><h2>${t}</h2><span class="small muted">${sub}</span></div>${body}</div>`;
-  return simBox+`<div class="section-head"><h2>Dashboard</h2><div class="seg-per" role="group" aria-label="Period">${[7,30,90].map(d=>`<button type="button" class="chip${per===d?" on":""}" data-per="${d}">${d} days</button>`).join("")}</div></div>
+  return notasHome()+simBox+`<div class="section-head"><h2>Dashboard</h2><div class="seg-per" role="group" aria-label="Period">${[7,30,90].map(d=>`<button type="button" class="chip${per===d?" on":""}" data-per="${d}">${d} days</button>`).join("")}</div></div>
   <div class="tiles kpis">
     <div class="tile"><div class="lbl">Uses</div><div class="val num">${n(usos,0)}</div>${delta(usos,usosA)}</div>
     <div class="tile"><div class="lbl">Spent on products</div><div class="val num">${brl(gasto)}</div>${delta(gasto,gastoA,true)}</div>
@@ -511,7 +530,7 @@ const CAT_EN={"Tratamentos":"Treatments","Finalização":"Styling","Copa":"Kitch
   "Linha amarela":"Yellow line","Linha verde-clara":"Light green line","Linha laranja":"Orange line","Linha marrom":"Brown line","Linha roxa":"Purple line"};
 const OBS_EN={"Ajuste manual":"Manual adjustment","Estoque inicial":"Opening stock","Compra (simulação)":"Purchase (simulation)"};
 const paraIngles=t=>[...EN,...NOME_EN].reduce((a,[re,r])=>a.replace(re,r),String(t||""));
-function migrar(){if(!S)return;let mud=false;
+function migrar(){if(!S)return;let mud=false;if(!Array.isArray(S.notas)){S.notas=[];mud=true}
   if(!S.en2){S.produtos.forEach(p=>{p.classe=classeDe(p);p.nome=paraIngles(p.nome);if(p.categoria)p.categoria=CAT_EN[p.categoria]||paraIngles(p.categoria)});
     S.movs.forEach(m=>{if(OBS_EN[m.obs])m.obs=OBS_EN[m.obs]});S.en=1;S.en2=1;mud=true}
   if(!S.ct1){const fx=t=>typeof t==="string"?t.replace(/\bColor Touch\b/gi,"Colour Touch"):t;S.produtos.forEach(p=>{p.nome=fx(p.nome);p.categoria=fx(p.categoria)});S.ct1=1;mud=true}
@@ -583,7 +602,7 @@ function historico(){
 function ajustes(){
   return`<div class="section"><h2>Data backup</h2>
   <div class="item"><p style="margin:0" class="small">Your data is stored <b>on this device, in this browser</b>. Make a backup now and then, and use it to move the data to another phone or computer.</p>
-  <div class="btns"><button type="button" class="primary" id="exp">Copy backup</button><button type="button" id="baixar">Download file</button></div>
+  <div class="btns"><button type="button" class="primary" id="exp">Copy backup</button><button type="button" id="baixar">Download file</button></div>${(S.notas||[]).length?'<p class="small muted" style="margin:8px 0 0">Invoice photos are only included in <b>Download file</b>.</p>':""}
   <textarea id="expTxt" rows="4" readonly hidden aria-label="Backup"></textarea></div>
   <div class="item"><h3>Restore backup</h3><p class="small muted" style="margin:0">Paste the backup text or choose the file. This replaces the current data.</p>
   <textarea id="impTxt" rows="3" placeholder="Paste the backup here" aria-label="Paste backup"></textarea>
@@ -598,7 +617,7 @@ function ajustes(){
 /* ---------- eventos da página ---------- */
 function bindPage(){
   const a=$("#app");
-  a.onclick=e=>{const t=e.target.closest("button,[data-prod]");if(!t)return;const d=t.dataset;
+  a.onclick=e=>{const t=e.target.closest("button,[data-prod],[data-nota]");if(!t)return;const d=t.dataset;
     if(t.id==="novoProd")return formProduto();
     if(d.per){per=+d.per;render();return}
     if(d.cat!==undefined){cat=d.cat;render();return}
@@ -614,15 +633,21 @@ function bindPage(){
       confirmBox(box,k==="uso"?"Undo this use?":"Undo this entry? The stock will be corrected.",()=>{
         if(k==="uso"){S.usos=S.usos.filter(u=>u.id!==id)}else{const m=S.movs.find(x=>x.id===id);const p=m&&prod(m.produtoId);if(p)p.qtd+=m.tipo==="entrada"?-m.qtd:m.qtd;S.movs=S.movs.filter(x=>x.id!==id)}
         commit("Entry undone")},"Undo");return}
-    if(t.id==="exp"||t.id==="baixar"){const txt=JSON.stringify(S);const ta=$("#expTxt");ta.value=txt;ta.hidden=false;
-      if(t.id==="exp"){(navigator.clipboard?navigator.clipboard.writeText(txt):Promise.reject()).then(()=>toast("Backup copied. Paste it into an email or a note."),()=>{ta.select();toast("Select and copy the text below")})}
+    if(t.id==="baixar"){(async()=>{let fotos={};try{fotos=await fotosTodas()}catch(_){}
+        const txt=JSON.stringify(Object.assign({},S,Object.keys(fotos).length?{fotosNotas:fotos}:{}));
+        try{const b=new Blob([txt],{type:"application/json"});const l=document.createElement("a");l.href=URL.createObjectURL(b);l.download="backup-stock-"+today()+".json";document.body.appendChild(l);l.click();l.remove();toast(Object.keys(fotos).length?"Backup file saved, with the invoice photos.":"If the download doesn’t start, use “Copy backup”.")}catch(_){toast("Could not save the file")}})();return}
+    if(t.id==="exp"){const txt=JSON.stringify(S);const ta=$("#expTxt");ta.value=txt;ta.hidden=false;
+      if(t.id==="exp"){(navigator.clipboard?navigator.clipboard.writeText(txt):Promise.reject()).then(()=>toast((S.notas||[]).length?"Backup copied. Invoice photos only go in “Download file”.":"Backup copied. Paste it into an email or a note."),()=>{ta.select();toast("Select and copy the text below")})}
       else{try{const b=new Blob([txt],{type:"application/json"});const l=document.createElement("a");l.href=URL.createObjectURL(b);l.download="backup-stock-"+today()+".json";document.body.appendChild(l);l.click();l.remove();toast("If the download doesn’t start, use “Copy backup”.")}catch(_){ta.select()}}return}
-    if(t.id==="imp"){const m=$("#impMsg");const go=txt=>{try{const o=JSON.parse(txt);if(!o||!Array.isArray(o.produtos))throw 0;S=Object.assign(blank(),o);commit("Backup restored")}catch(_){m.innerHTML='<div class="msg err">This text is not a valid backup for this app.</div>'}};
+    if(t.id==="imp"){const m=$("#impMsg");const go=txt=>{try{const o=JSON.parse(txt);if(!o||!Array.isArray(o.produtos))throw 0;const fotos=o.fotosNotas;delete o.fotosNotas;S=Object.assign(blank(),o);commit("Backup restored");if(fotos&&typeof fotos==="object")restaurarFotos(fotos).then(render).catch(()=>toast("Some invoice photos could not be restored"))}catch(_){m.innerHTML='<div class="msg err">This text is not a valid backup for this app.</div>'}};
       const f=$("#impFile").files[0];if(f){const r=new FileReader();r.onload=()=>go(r.result);r.readAsText(f)}else go($("#impTxt").value);return}
     if(t.id==="relista"){confirmBox($("#relistaCf"),"This replaces all current data with the product list, everything at zero.",()=>{S=seed();commit("List reloaded")},"Reload");return}
     if(t.id==="zerarEst"){confirmBox($("#zerarEstCf"),S.sim?"You are in the simulation. Exit it first to reset your real data.":"Set every quantity to zero and delete the history? The products stay saved.",()=>{if(S.sim){sairSim();return}
       S.produtos.forEach(p=>{if(p.tipo==="unitario")p.qtd=0});S.frascos=[];S.usos=[];S.movs=[];commit("Stock reset")},S.sim?"Exit simulation":"Reset");return}
-    if(t.id==="zerar"){confirmBox($("#zerarCf"),"This deletes all products, bottles and history on this device. Make a backup first.",()=>{S=blank();commit("All data deleted")});return}
+    if(t.id==="zerar"){confirmBox($("#zerarCf"),"This deletes all products, bottles and history on this device. Make a backup first.",()=>{S=blank();FDB.clear().catch(()=>{});commit("All data deleted")});return}
+    if(d.nota)return abrirNota(d.nota);
+    if(d.nf){fNota=d.nf;render();return}
+    if(t.id==="irNotas"){ir("notas","");return}
     if(d.prod&&t.tagName!=="BUTTON"||d.prod)return detalhe(d.prod);
   };
   const bu=$("#buscaU");if(bu)bu.oninput=()=>{buscaU=bu.value;const pos=bu.selectionStart;render();const nb=$("#buscaU");nb.focus();nb.setSelectionRange(pos,pos)};
@@ -741,6 +766,113 @@ function detalhe(id){const p=prod(id);if(!p)return;
 }
 
 render();
+
+/* ---------- invoices: photos in IndexedDB, reading on the device ---------- */
+const FDB=(()=>{let p;const db=()=>p||(p=new Promise((ok,er)=>{const r=indexedDB.open("estoque-fotos",1);r.onupgradeneeded=()=>r.result.createObjectStore("notas");r.onsuccess=()=>ok(r.result);r.onerror=()=>er(r.error)}));
+  const tx=(m,fn)=>db().then(d=>new Promise((ok,er)=>{const t=d.transaction("notas",m);const q=fn(t.objectStore("notas"));t.oncomplete=()=>ok(q&&q.result);t.onerror=()=>er(t.error);t.onabort=()=>er(t.error)}));
+  return{get:k=>tx("readonly",st=>st.get(k)),put:(k,v)=>tx("readwrite",st=>st.put(v,k)),del:k=>tx("readwrite",st=>st.delete(k)),clear:()=>tx("readwrite",st=>st.clear())}})();
+async function fotosTodas(){const o={};for(const x of S.notas||[]){const u=await FDB.get(x.id);if(u)o[x.id]=u}return o}
+async function restaurarFotos(f){for(const[k,v]of Object.entries(f)){if(typeof v!=="string"||!v.startsWith("data:image"))continue;await FDB.put(k,v);await FDB.put(k+":t",await reduzir(v,160,.7))}}
+function reduzir(src,max,q){return new Promise((ok,er)=>{const im=new Image();im.onload=()=>{const k=Math.min(1,max/Math.max(im.naturalWidth,im.naturalHeight));const c=document.createElement("canvas");c.width=Math.round(im.naturalWidth*k);c.height=Math.round(im.naturalHeight*k);
+  const g=c.getContext("2d");g.fillStyle="#fff";g.fillRect(0,0,c.width,c.height);g.drawImage(im,0,0,c.width,c.height);ok(c.toDataURL("image/jpeg",q))};im.onerror=()=>er(new Error("img"));im.src=src})}
+function arquivoParaFoto(file){return new Promise((ok,er)=>{const u=URL.createObjectURL(file);reduzir(u,1800,.78).then(d=>{URL.revokeObjectURL(u);ok(d)},e=>{URL.revokeObjectURL(u);er(e)})})}
+const diasAte=iso=>Math.round((new Date(iso+"T12:00:00")-new Date(today()+"T12:00:00"))/864e5);
+const addDias=(iso,d)=>{const x=new Date(iso+"T12:00:00");x.setDate(x.getDate()+d);return x.toISOString().slice(0,10)};
+function statusNota(x){if(x.pago)return{k:"ok",t:"Paid"};if(!x.venc)return{k:"",t:"No due date"};const d=diasAte(x.venc);
+  if(d<0)return{k:"bad",t:`Overdue ${-d} day${d<-1?"s":""}`};if(d===0)return{k:"bad",t:"Due today"};if(d<=7)return{k:"warn",t:`Due in ${d} day${d>1?"s":""}`};return{k:"",t:"Due "+fdate(x.venc)}}
+
+/* leitura (OCR) no próprio aparelho, arquivos em ocr/ */
+let ocrW=null,ocrP=null;
+function carregarScript(src){return new Promise((ok,er)=>{const el=document.createElement("script");el.src=src;el.onload=ok;el.onerror=er;document.head.appendChild(el)})}
+function ocrWorker(prog){if(ocrW)return Promise.resolve(ocrW);if(ocrP)return ocrP;const base=new URL("ocr/",location.href).href;
+  ocrP=(window.Tesseract?Promise.resolve():carregarScript(base+"tesseract.min.js")).then(()=>Tesseract.createWorker("eng",1,{workerPath:base+"worker.min.js",corePath:base,langPath:base,workerBlobURL:false,logger:m=>ocrW||!prog||prog(m)}))
+    .then(w=>ocrW=w).catch(e=>{ocrP=null;throw e});return ocrP}
+async function lerTexto(foto,prog){const w=await ocrWorker(m=>prog&&prog(m));const job=w.recognize(foto);return(await job).data.text}
+const MES={jan:1,feb:2,mar:3,apr:4,may:5,jun:6,jul:7,aug:8,sep:9,oct:10,nov:11,dec:12};
+function datasEm(txt){const out=[];const add=(d,m,y,i)=>{y=+y;if(y<100)y+=2000;d=+d;m=+m;if(!(m>=1&&m<=12&&d>=1&&d<=31&&y>=2015&&y<=2100))return;
+    const x=new Date(y,m-1,d);if(x.getMonth()!==m-1)return;out.push({iso:`${y}-${String(m).padStart(2,"0")}-${String(d).padStart(2,"0")}`,i})};let r;
+  const re1=/(?<![\d.,])(\d{1,2})\s?[\/\-.]\s?(\d{1,2})\s?[\/\-.]\s?(\d{4}|\d{2})(?![\d])/g;while(r=re1.exec(txt))add(r[1],r[2],r[3],r.index);
+  const re2=/\b(\d{1,2})(?:st|nd|rd|th)?[\s\-]+(?:of\s+)?([A-Za-z]{3,9})\.?[\s\-,]+(\d{4})\b/g;while(r=re2.exec(txt)){const m=MES[r[2].slice(0,3).toLowerCase()];if(m)add(r[1],m,r[3],r.index)}
+  const re3=/\b([A-Za-z]{3,9})\.?\s+(\d{1,2})(?:st|nd|rd|th)?,?\s+(\d{4})\b/g;while(r=re3.exec(txt)){const m=MES[r[1].slice(0,3).toLowerCase()];if(m)add(r[2],m,r[3],r.index)}
+  const re4=/\b(20\d{2})-(\d{2})-(\d{2})\b/g;while(r=re4.exec(txt))add(r[3],r[2],r[1],r.index);
+  return out.sort((a,b)=>a.i-b.i)}
+function valorDe(t){t=t.replace(/\s/g,"");const a=t.lastIndexOf("."),b=t.lastIndexOf(",");let v;
+  if(a>-1&&b>-1)v=a>b?t.replace(/,/g,""):t.replace(/\./g,"").replace(",",".");else if(b>-1)v=/,\d{2}$/.test(t)?t.replace(",","."):t.replace(/,/g,"");else v=/\.\d{2}$/.test(t)?t:t.replace(/\./g,"");return parseFloat(v)}
+function analisarNota(txt){const L=txt.split(/\r?\n/).map(l=>l.replace(/\s+/g," ").trim()).filter(Boolean);const r={};
+  const kDue=/(due\s*date|date\s*due|payment\s*due|due\s*by|due\s*on|pay(?:ment)?\s*by|payable\s*(?:by|on)|pay\s*before|\bdue\b)/i;
+  const nums=t=>[...t.matchAll(/(?:€|eur|euro)?\s?(\d{1,3}(?:[.,\s]\d{3})*[.,]\d{2}|\d+[.,]\d{2})(?![\d])/gi)].map(m=>valorDe(m[1])).filter(v=>v>0&&v<1e6);
+  for(let i=0;i<L.length&&!r.venc;i++){const j=L[i].search(kDue);if(j<0||/receipt/i.test(L[i]))continue;const d=datasEm(L[i].slice(j))[0]||(L[i+1]&&datasEm(L[i+1])[0]);if(d)r.venc=d.iso}
+  const kInv=/(invoice\s*date|date\s*of\s*(?:issue|invoice)|issue\s*date|issued|tax\s*point|^date\b|\bdate\s*:)/i;
+  for(let i=0;i<L.length&&!r.emitida;i++){if(!kInv.test(L[i])||kDue.test(L[i]))continue;const d=datasEm(L[i])[0]||(L[i+1]&&!kDue.test(L[i+1])&&datasEm(L[i+1])[0]);if(d)r.emitida=d.iso}
+  const todas=datasEm(txt);if(!r.emitida){const o=todas.find(d=>d.iso!==r.venc);if(o)r.emitida=o.iso}
+  if(!r.venc){const t=/(?:net|within|in)\s*(\d{1,3})\s*days?/i.exec(txt)||/(\d{1,3})\s*days?\s*(?:net|from|after|of)/i.exec(txt)||/\bnet\s*(\d{1,3})\b/i.exec(txt);const nd=t&&+t[1];
+    if(nd&&nd<=180&&r.emitida){r.venc=addDias(r.emitida,nd);r.termos=nd}}
+  if(!r.venc&&/(due|payable)\s*(?:on|upon)\s*receipt/i.test(txt)&&r.emitida){r.venc=r.emitida;r.termos=0}
+  const pri=[/(amount|balance|total)\s*(due|payable|to\s*pay|owing)/i,/(grand\s*total|invoice\s*total|total\s*(?:incl|inc|including|eur|€))/i,/\btotal\b/i];
+  for(const re of pri){if(r.valor)break;for(let i=L.length-1;i>=0;i--){const j=L[i].search(re);if(j<0||/sub\s*-?\s*total|total\s*vat|vat\s*total|total\s*(?:net|ex)/i.test(L[i]))continue;let v=nums(L[i].slice(j));if(!v.length&&L[i+1])v=nums(L[i+1]);if(v.length){r.valor=v[v.length-1];break}}}
+  const nr=/invoice\s*(?:no\.?|number|num\.?|#|ref\.?)\s*[:#.]?\s*([A-Z0-9][A-Z0-9\-\/]{1,20})/i.exec(txt);if(nr&&/\d/.test(nr[1]))r.numero=nr[1];
+  const conh=[...new Set((S.notas||[]).map(x=>x.fornecedor).filter(Boolean))].find(f=>txt.toLowerCase().includes(f.toLowerCase()));
+  if(conh)r.fornecedor=conh;else{const sp=L.slice(0,8).find(l=>/[a-z]{3}/i.test(l)&&!/^(tax\s*|vat\s*)?invoice\b|^page\b|^date\b|^bill|^ship|^to\b|^from\b|@|www\.|http|^\+?\d|^tel|^phone|^vat/i.test(l)&&l.length<=40);if(sp)r.fornecedor=sp.replace(/[^\p{L}\p{N}&'.,\- ]/gu,"").trim()}
+  return r}
+
+let fNota="abertas";
+function notasHome(){const ns=(S.notas||[]).filter(x=>!x.pago&&x.venc&&diasAte(x.venc)<=7).sort((a,b)=>a.venc.localeCompare(b.venc));if(!ns.length)return"";
+  const tot=ns.reduce((a,x)=>a+(x.valor||0),0);
+  return`<div class="card nhome"><div class="section-head"><h2>Invoices to pay</h2><button type="button" class="small" id="irNotas">See all</button></div>
+  <p class="small muted" style="margin:0 0 6px">${ns.length} due in the next 7 days or overdue${tot?` · <b class="num">${brl(tot)}</b>`:""}</p>
+  ${ns.slice(0,4).map(x=>{const st=statusNota(x);return`<div class="low-r" data-nota="${x.id}"><div class="grow"><div class="title">${esc(x.fornecedor||"Invoice")}</div><span class="pill ${st.k}">${st.t}</span></div><b class="num">${x.valor?brl(x.valor):""}</b></div>`}).join("")}</div>`}
+function telaNotas(){const ns=S.notas||[];const ab=ns.filter(x=>!x.pago);const tot=ab.reduce((a,x)=>a+(x.valor||0),0);
+  const atr=ab.filter(x=>x.venc&&diasAte(x.venc)<0).length,brv=ab.filter(x=>x.venc&&diasAte(x.venc)>=0&&diasAte(x.venc)<=7).length;
+  const ls=ns.filter(x=>fNota==="todas"||(fNota==="pagas"?x.pago:!x.pago)).sort((a,b)=>a.pago!==b.pago?(a.pago?1:-1):a.pago?(b.pagoEm||"").localeCompare(a.pagoEm||""):(a.venc||"9999").localeCompare(b.venc||"9999"));
+  const item=x=>{const st=statusNota(x);return`<div class="item nota" data-nota="${x.id}"><div class="row"><div class="nthumb" data-nfoto="${x.id}"></div><div class="grow">
+    <div class="eyebrow">${x.numero?"No. "+esc(x.numero):"Invoice"}${x.emitida?" · "+fdate(x.emitida):""}</div><div class="title">${esc(x.fornecedor||"Supplier not set")}</div>
+    <div class="row" style="gap:8px"><b class="num">${x.valor?brl(x.valor):"—"}</b><span class="pill ${st.k}">${st.t}</span></div></div></div></div>`};
+  return`<div class="section-head"><h2>Invoices</h2></div>
+  <div class="tiles t3"><div class="tile"><div class="lbl">To pay</div><div class="val num">${brl(tot)}</div><div class="sub">${ab.length} invoice(s)</div></div>
+  <div class="tile"><div class="lbl">Overdue</div><div class="val num">${atr}</div></div><div class="tile"><div class="lbl">Due in 7 days</div><div class="val num">${brv}</div></div></div>
+  <div class="item"><p class="small muted" style="margin:0">Take a photo of a supplier invoice. The app reads the supplier, amount and due date from the photo. Check them before saving.</p>
+  <div class="btns"><button type="button" class="primary" id="nfCam">Take photo</button><button type="button" id="nfGal">Choose photo</button></div>
+  <input type="file" accept="image/*" capture="environment" id="nfCamIn" hidden><input type="file" accept="image/*" id="nfGalIn" hidden></div>
+  <div class="chips" role="group" aria-label="Filter">${[["abertas","To pay"],["pagas","Paid"],["todas","All"]].map(([k,l])=>`<button type="button" class="chip${fNota===k?" on":""}" data-nf="${k}">${l}</button>`).join("")}</div>
+  <div class="list">${ls.map(item).join("")||`<div class="empty small">${fNota==="pagas"?"No paid invoices yet.":ns.length?"Nothing to pay. All good.":"No invoices yet. Take a photo of one to start."}</div>`}</div>`}
+function bindNotas(){document.querySelectorAll("[data-nfoto]").forEach(el=>{FDB.get(el.dataset.nfoto+":t").then(u=>{if(u)el.style.backgroundImage=`url(${u})`}).catch(()=>{})});
+  if(tab!=="notas")return;const c=$("#nfCam"),g=$("#nfGal"),ci=$("#nfCamIn"),gi=$("#nfGalIn");if(!c)return;
+  c.onclick=()=>ci.click();g.onclick=()=>gi.click();
+  const pega=inp=>{const f=inp.files&&inp.files[0];inp.value="";if(!f)return;toast("Preparing photo…");arquivoParaFoto(f).then(foto=>formNota(null,foto)).catch(()=>toast("Could not open this photo"))};
+  ci.onchange=()=>pega(ci);gi.onchange=()=>pega(gi)}
+function abrirNota(id){const x=(S.notas||[]).find(n=>n.id===id);if(!x)return;FDB.get(id).then(u=>formNota(x,u||null)).catch(()=>formNota(x,null))}
+function formNota(x,foto){const novo=!x;x=x||{};const forn=[...new Set((S.notas||[]).map(n=>n.fornecedor).filter(Boolean))].sort();
+  modal(novo?"New invoice":"Invoice",`${foto?`<div class="nfoto" id="nfFoto"><img src="${foto}" alt="Invoice photo"></div><p class="small muted" style="margin:6px 0 0">Tap the photo to zoom.</p>`:`<p class="small muted">No photo on this device.</p>`}
+   ${novo?`<div class="nread" id="nfRead"><span class="small" id="nfReadT">Reading the invoice…</span><span class="bar"><i id="nfBar"></i></span></div>`:""}
+   <form id="nfForm" class="ngrid" autocomplete="off">
+   <label class="full">Supplier<input name="fornecedor" value="${esc(x.fornecedor||"")}" list="nfForn" placeholder="e.g. Wella, Kitchen supplies"></label><datalist id="nfForn">${forn.map(f=>`<option value="${esc(f)}">`).join("")}</datalist>
+   <label>Amount (€)<input name="valor" inputmode="decimal" value="${x.valor?String(x.valor).replace(".",","):""}" placeholder="0,00"></label>
+   <label>Due date<span class="hint" id="nfVh">${x.termos!=null?(x.termos?`From ${x.termos}-day terms`:"Due on receipt"):""}</span><input type="date" name="venc" value="${esc(x.venc||"")}"></label>
+   <label>Invoice date<input type="date" name="emitida" value="${esc(x.emitida||"")}"></label>
+   <label>Invoice no.<input name="numero" value="${esc(x.numero||"")}"></label>
+   <label class="full">Notes<input name="obs" value="${esc(x.obs||"")}"></label>
+   <label class="full" style="flex-direction:row;align-items:center;gap:8px;display:flex"><input type="checkbox" name="pago" ${x.pago?"checked":""} style="width:auto;min-height:0"> Paid${x.pago&&x.pagoEm?` on ${fdate(x.pagoEm)}`:""}</label>
+   <div class="btns full"><button type="submit" class="primary">Save</button>${!novo&&!x.pago?'<button type="button" id="nfPagar">Mark as paid</button>':""}${foto?'<button type="button" id="nfBaixar">Save photo</button>':""}${!novo?'<button type="button" class="danger" id="nfDel">Delete</button>':""}</div><div class="full" id="nfCf"></div></form>`,m=>{
+   const F=m.querySelector("#nfForm"),fv=m.querySelector("#nfFoto");let lido={};
+   if(fv)fv.onclick=()=>fv.classList.toggle("zoom");
+   const salvar=pagar=>{const o=Object.fromEntries(new FormData(F));const v=valorDe(o.valor||"");
+     const y=Object.assign(novo?{id:uid(),criado:today()}:x,{fornecedor:(o.fornecedor||"").trim(),valor:isFinite(v)?v:0,venc:o.venc||"",emitida:o.emitida||"",numero:(o.numero||"").trim(),obs:(o.obs||"").trim()});
+     if(o.venc!==(lido.venc||x.venc))delete y.termos;else if(lido.termos!=null)y.termos=lido.termos;
+     const pg=pagar||!!o.pago;if(pg&&!y.pago)y.pagoEm=today();if(!pg)delete y.pagoEm;y.pago=pg;
+     const fim=()=>{if(novo)S.notas.push(y);commit(pagar?"Invoice marked as paid":"Invoice saved")};
+     if(novo&&foto)FDB.put(y.id,foto).then(()=>reduzir(foto,160,.7)).then(t=>FDB.put(y.id+":t",t)).then(fim,()=>{toast("Could not save the photo on this device");fim()});else fim()};
+   F.onsubmit=e=>{e.preventDefault();salvar(false)};
+   const pb=m.querySelector("#nfPagar");if(pb)pb.onclick=()=>salvar(true);
+   const db=m.querySelector("#nfDel");if(db)db.onclick=()=>confirmBox(m.querySelector("#nfCf"),"Delete this invoice and its photo?",()=>{S.notas=S.notas.filter(n=>n.id!==x.id);FDB.del(x.id).catch(()=>{});FDB.del(x.id+":t").catch(()=>{});commit("Invoice deleted")});
+   const bb=m.querySelector("#nfBaixar");if(bb)bb.onclick=()=>{const l=document.createElement("a");l.href=foto;l.download=`invoice-${(F.fornecedor.value||"supplier").replace(/[^\w-]+/g,"-").toLowerCase()}-${F.emitida.value||today()}.jpg`;document.body.appendChild(l);l.click();l.remove()};
+   if(novo&&foto){const T=m.querySelector("#nfReadT"),B=m.querySelector("#nfBar"),R=m.querySelector("#nfRead");
+     lerTexto(foto,p=>{if(!B.isConnected)return;if(p.status==="recognizing text"){T.textContent="Reading the invoice…";B.style.width=Math.round(p.progress*100)+"%"}else{T.textContent="Preparing the reader…";B.style.width="4%"}}).then(txt=>{
+       if(!F.isConnected)return;lido=analisarNota(txt);const set=(k,v)=>{const el=F.elements[k];if(el&&!el.value&&v!=null&&v!==""){el.value=v;el.classList.add("ngot")}};
+       set("fornecedor",lido.fornecedor);set("valor",lido.valor?lido.valor.toFixed(2).replace(".",","):"");set("venc",lido.venc);set("emitida",lido.emitida);set("numero",lido.numero);
+       if(lido.termos!=null)m.querySelector("#nfVh").textContent=lido.termos?`From ${lido.termos}-day terms`:"Due on receipt";
+       const ach=["fornecedor","valor","venc"].filter(k=>lido[k]).length;R.innerHTML=`<span class="small">${lido.venc?"Read from the photo. Check the highlighted fields before saving.":ach?"Read from the photo, but no due date was found. Type it in.":"Could not read this photo clearly. Type the details in."}</span>`})
+     .catch(()=>{if(R.isConnected)R.innerHTML='<span class="small">Automatic reading is not available right now. Type the details in.</span>'})}
+  })}
 /* ---------- link de instalação com os dados do salão (?setup) ---------- */
 (function(){let q;try{q=new URLSearchParams(location.search)}catch(e){return}if(!q.has("setup"))return;try{history.replaceState(null,"",location.pathname)}catch(e){}
   fetch("inicial.json",{cache:"no-store"}).then(r=>r.json()).then(o=>{if(!o||!Array.isArray(o.produtos))throw 0;
