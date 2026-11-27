@@ -223,6 +223,8 @@ body::after{opacity:.9}
 .low-r .grow{flex:1;min-width:0}.low-q{text-align:right;white-space:nowrap}
 #tip{position:fixed;z-index:60;pointer-events:none;background:rgba(245,240,232,.96);color:#0b0b0c;font-size:.78rem;font-weight:500;padding:6px 10px;border-radius:8px;box-shadow:0 8px 20px -8px rgba(0,0,0,.6);max-width:240px;opacity:0;transition:opacity .1s}
 #tip.on{opacity:1}
+.tiles.t3s{grid-template-columns:repeat(3,1fr)}.tiles.t3s .tile:last-child{grid-column:auto}.t3s .tile{padding:10px}.t3s .val{font-size:1.05rem}@media (max-width:420px){.t3s .lbl{font-size:.6rem}}
+table.shop td,table.shop th{padding:7px 8px}table.shop tr[data-sp]{cursor:pointer}table.shop td:first-child{width:100%}
 </style>
 </head><body>
 
@@ -397,7 +399,7 @@ function render(){migrar();renderTabs();const a=$("#app");
   a.innerHTML=head+ban+({inicio,produtos,uso:telaUso,historico,ajustes}[tab])();
   const va=$("#verAb");if(va)va.onclick=()=>{buscaU="";ir("uso","")};
   const ss=$("#sairSim");if(ss)ss.onclick=sairSim;const es=$("#entrarSim");if(es)es.onclick=entrarSim;
-  ["#tMin","#tMin2"].forEach(k=>{const tm=$(k);if(tm)tm.onclick=()=>{ir("produtos","");cat="__min";render()}});
+  ["#tMin","#tMin2","#shop","#shop2"].forEach(k=>{const tm=$(k);if(tm)tm.onclick=listaCompras});
   const vs=$("#verSem");if(vs)vs.onclick=()=>{ir("produtos","");cat="__sem";render()};
   bindPage();
 }
@@ -459,7 +461,7 @@ function inicio(){
   const ec={};S.produtos.forEach(p=>{const v=estoqueProduto(p).valor;if(v>0){const c=classeDe(p);ec[c]=(ec[c]||0)+v}});
   const eCls=Object.entries(ec).map(([c,v])=>[nomeCls(c),v]).sort((a,b)=>b[1]-a[1]);
   const baixo=alert.map(p=>{const e=estoqueProduto(p);return{p,q:e.qtd,min:p.estoqueMin,r:e.qtd/p.estoqueMin}}).sort((a,b)=>a.r-b.r);
-  const baixoHtml=baixo.length?`<div class="low">${baixo.slice(0,6).map(x=>`<div class="low-r" data-prod="${x.p.id}">${thumb(x.p)}<div class="grow"><div class="title">${esc(x.p.nome)}</div><div class="bar"><span style="width:${Math.min(100,x.r*100)}%;background:${x.q<=0?"var(--bad)":"var(--warn)"}"></span></div></div><div class="low-q num"><b>${n(x.q)}</b><span class="small muted"> of ${n(x.min)}</span></div></div>`).join("")}</div>${baixo.length>6?`<button type="button" id="tMin2">See all ${baixo.length} products</button>`:""}`
+  const baixoHtml=baixo.length?`<div class="low">${baixo.slice(0,6).map(x=>`<div class="low-r" data-prod="${x.p.id}">${thumb(x.p)}<div class="grow"><div class="title">${esc(x.p.nome)}</div><div class="bar"><span style="width:${Math.min(100,x.r*100)}%;background:${x.q<=0?"var(--bad)":"var(--warn)"}"></span></div></div><div class="low-q num"><b>${n(x.q)}</b><span class="small muted"> of ${n(x.min)}</span></div></div>`).join("")}</div><div class="btns"><button type="button" class="primary" id="tMin2">Open shopping list (${baixo.length})</button></div>`
     :`<div class="empty small">${S.produtos.some(p=>p.estoqueMin>0)?"Nothing below minimum. All good.":"Set a <b>minimum stock</b> in Edit and the app will warn you when to buy."}</div>`;
   const simBox=!S.sim&&!ev.length?`<div class="card"><div class="section-head"><h2>Want to see it in use?</h2></div><p class="small muted" style="margin:0">Generate a made-up month of clients to see the charts and costs working. Your data is not deleted.</p><div class="btns"><button type="button" class="primary" id="entrarSim">See 1-month simulation</button></div></div>`:"";
   const perTxt=per===90?"last 90 days, by week":`last ${per} days`;
@@ -531,7 +533,7 @@ function prodItem(p){const e=estoqueProduto(p);const lo=abaixo(p);
 function grupos(ps,key){const m=new Map();ps.forEach(p=>{const k=key(p);if(!m.has(k))m.set(k,[]);m.get(k).push(p)});return[...m.entries()]}
 function produtos(){
   const q=busca.trim().toLowerCase();
-  const head=`<div class="section-head"><h2>Products</h2><button type="button" class="primary" id="novoProd">+ New product</button></div>
+  const head=`<div class="section-head"><h2>Products</h2><div class="btns"><button type="button" id="shop">Shopping list</button><button type="button" class="primary" id="novoProd">+ New product</button></div></div>
   <input type="search" id="busca" placeholder="Search: 6/0, shampoo, coffee…" value="${esc(busca)}" aria-label="Search">`;
   const chip=(k,l)=>`<button type="button" class="chip ${cat===k?"on":""}" data-cat="${esc(k)}">${esc(l)}</button>`;
   const ord=c=>CLASSES.findIndex(x=>x[0]===c);
@@ -625,6 +627,28 @@ function bindPage(){
   const b=$("#busca");if(b)b.oninput=()=>{busca=b.value;const pos=b.selectionStart;render();const nb=$("#busca");nb.focus();nb.setSelectionRange(pos,pos)};
 }
 
+
+/* ---------- lista de compras ---------- */
+function compras(){const ord=c=>CLASSES.findIndex(x=>x[0]===c);
+  const it=S.produtos.filter(abaixo).map(p=>{const q=estoqueProduto(p).qtd;return{p,q,min:p.estoqueMin,buy:Math.ceil(p.estoqueMin-q),c:classeDe(p)}})
+    .sort((a,b)=>ord(a.c)-ord(b.c)||cmp(a.p.nome,b.p.nome));
+  const un=it.reduce((a,x)=>a+x.buy,0),pr=it.filter(x=>x.p.custoUnit>0),val=pr.reduce((a,x)=>a+x.buy*x.p.custoUnit,0);
+  return{it,un,val,priced:pr.length,grp:grupos(it,x=>x.c)}}
+function textoCompras(L){const d=new Date().toLocaleDateString("en-IE",{day:"numeric",month:"long",year:"numeric"});
+  return[`SHOPPING LIST · Danilo Possato Hair Studio`,d,`${L.it.length} product(s), ${L.un} unit(s)${L.val>0?` · est. ${brl(L.val)}`:""}`,"",
+    ...L.grp.flatMap(([c,l])=>[`*${nomeCls(c).toUpperCase()}*`,...l.map(x=>`- ${x.p.nome}: buy ${n(x.buy)} (have ${n(x.q)}, min ${n(x.min)})`),""])].join("\n").trim()}
+function listaCompras(){const L=compras();
+  const body=L.it.length?`<div class="tiles t3s"><div class="tile"><div class="lbl">Products</div><div class="val num">${L.it.length}</div></div><div class="tile"><div class="lbl">Units to buy</div><div class="val num">${n(L.un)}</div></div><div class="tile"><div class="lbl">Estimated cost</div><div class="val num">${L.val>0?brl(L.val):"—"}</div>${L.val>0&&L.priced<L.it.length?`<div class="sub">${L.priced} of ${L.it.length} have a price</div>`:""}</div></div>
+    <div class="btns"><button type="button" class="primary" id="shShare">Share</button><button type="button" id="shWa">WhatsApp</button><button type="button" id="shCopy">Copy</button></div>
+    ${L.grp.map(([c,l])=>`<div class="group"><h3 class="ghead">${esc(nomeCls(c))} <span class="muted small">${l.length} · ${n(l.reduce((a,x)=>a+x.buy,0))} unit(s)</span></h3>
+      <div class="tablewrap"><table class="shop"><thead><tr><th style="text-align:left">Product</th><th>Have</th><th>Min</th><th>Buy</th></tr></thead><tbody>${l.map(x=>`<tr data-sp="${x.p.id}"><td style="text-align:left;white-space:normal">${esc(x.p.nome)}</td><td>${n(x.q)}</td><td>${n(x.min)}</td><td><b>${n(x.buy)}</b></td></tr>`).join("")}</tbody></table></div></div>`).join("")}
+    <p class="small muted" style="margin:0">Buy = minimum stock − what you have now. Change a product’s minimum in Edit.</p>`
+    :`<div class="empty">${S.produtos.some(p=>p.estoqueMin>0)?"Nothing below minimum. Nothing to buy.":"Set a <b>minimum stock</b> in Edit and the shopping list will fill in by itself."}</div>`;
+  modal("Shopping list",body,m=>{if(!L.it.length)return;const txt=textoCompras(L);
+    m.querySelector("#shCopy").onclick=()=>{(navigator.clipboard?navigator.clipboard.writeText(txt):Promise.reject()).then(()=>toast("Shopping list copied"),()=>toast("Could not copy"))};
+    m.querySelector("#shWa").onclick=()=>{window.open("https://wa.me/?text="+encodeURIComponent(txt),"_blank")};
+    const sh=m.querySelector("#shShare");if(navigator.share)sh.onclick=()=>{navigator.share({title:"Shopping list",text:txt}).catch(()=>{})};else sh.remove();
+    m.querySelector("tbody")&&m.addEventListener("click",e=>{const r=e.target.closest("[data-sp]");if(r)detalhe(r.dataset.sp)})})}
 /* ---------- formulários ---------- */
 function formProduto(id){
   const p=id?prod(id):{tipo:"unitario",unidade:"un",nome:"",categoria:"",estoqueMin:1};
