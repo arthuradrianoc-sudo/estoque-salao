@@ -737,6 +737,12 @@ function detalhe(id){const p=prod(id);if(!p)return;
 }
 
 render();
+/* ---------- link de instalação com os dados do salão (?setup) ---------- */
+(function(){let q;try{q=new URLSearchParams(location.search)}catch(e){return}if(!q.has("setup"))return;try{history.replaceState(null,"",location.pathname)}catch(e){}
+  fetch("inicial.json",{cache:"no-store"}).then(r=>r.json()).then(o=>{if(!o||!Array.isArray(o.produtos))throw 0;
+    modal("Load salon data",`<p class="small" style="margin:0">This loads the Danilo Possato Hair Studio stock (${o.produtos.length} products) onto this device. It replaces any data already on this device.</p><div class="btns"><button type="button" class="primary" id="ldY">Load data</button><button type="button" id="ldN">Not now</button></div>`,m=>{
+      m.querySelector("#ldY").onclick=()=>{S=Object.assign(blank(),o);tab="inicio";commit("Salon data loaded")};m.querySelector("#ldN").onclick=fecharModal})})
+  .catch(()=>toast("Could not load the salon data"))})();
 })();
 
 /* ---------- dica ao passar/tocar nos gráficos ---------- */
