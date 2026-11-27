@@ -324,7 +324,7 @@ function simular(){
   const by=c=>P.filter(p=>classeDe(p)===c);const nome=re=>P.filter(p=>re.test(p.nome.toLowerCase()));
   const cores=by("Coloração").filter(p=>p.qtd>0);const popular=cores.slice(0,12);
   const linhas=[];
-  const trat=by("Tratamentos"),fin=by("Finalização").filter(p=>p.tipo==="fracionavel");
+  const trat=by("Tratamentos"),fin=by("Finalização");
   const U=re=>nome(re).find(p=>p.tipo==="unitario");
   for(let k=30;k>=0;k--){const d=diasAtras(k);const wd=new Date(d+"T12:00:00").getDay();if(wd===0)continue;
     const clientes=k===0?Math.min(4,6):5+Math.floor(rnd()*6);
@@ -334,8 +334,8 @@ function simular(){
       if(rnd()<.3){const rp=pick(by("Revenda"));if(rp){if(rp.qtd<1){st.movs.push({id:uid(),produtoId:rp.id,tipo:"entrada",qtd:4,custoUnit:rp.custoUnit,data:d,hora:"09:00",ts:new Date(d+"T09:00").getTime(),obs:"Purchase (simulation)"});rp.qtd+=4}
         rp.qtd-=1;st.movs.push({id:uid(),produtoId:rp.id,tipo:"saida",venda:true,qtd:1,preco:rp.precoVenda,custo:rp.custoUnit,data:d,hora:h,ts:new Date(d+"T"+h).getTime(),obs:""})}}
       if(rnd()<.45&&cores.length){const cp=rnd()<.7?pick(popular):pick(cores);useU(cp,d,h);if(rnd()<.3)useU(cp,d,h)};
-      if(rnd()<.2&&trat.length)useF(pick(trat),d,h);
-      if(rnd()<.35&&fin.length)useF(pick(fin),d,h);
+      if(rnd()<.2&&trat.length)useU(pick(trat),d,h);
+      if(rnd()<.35&&fin.length)useU(pick(fin),d,h);
       if(rnd()<.6)useU(U(/^coffee/),d,h);if(rnd()<.3)useU(U(/^water/),d,h);if(rnd()<.15)useU(U(/^tea/),d,h);if(rnd()<.2)useU(U(/chocolate/),d,h);
       if(rnd()<.15)useU(U(/napkin/),d,h);}
     ["toilet paper","paper towel"].forEach(n=>{if(rnd()<.5)useU(U(new RegExp(n)),d,"18:30")});
@@ -393,7 +393,7 @@ function confirmBox(el,text,onYes,label="Delete"){
 function render(){migrar();renderTabs();const a=$("#app");
   const head=`<header class="top"><div class="brand"><div class="logo"><img src="${LOGO}" alt="dP"></div><div><h1 class="marca">Danilo Possato</h1><div class="small muted"><span class="studio">Hair Studio</span> · ${new Date().toLocaleDateString("en-IE",{weekday:"long",day:"numeric",month:"long"})}</div></div></div></header>`;
   const sp=S.produtos.filter(semPreco).length;
-  const ban=S.sim?`<div class="banner sim"><span class="small"><b>1-month simulation.</b> Made-up data and prices, just to show how the app looks in use. Your real data is saved.</span><button type="button" class="small primary" id="sairSim">Exit simulation</button></div>`:sp?`<div class="banner"><span class="small"><b>${sp} product(s) without a price.</b> Without a price the app can’t work out the cost per client. Open the product and tap Edit.</span><button type="button" class="small" id="verSem">See products without a price</button></div>`:"";
+  const ban=S.sim?`<div class="banner sim"><span class="small"><b>1-month simulation.</b> Made-up data and prices, just to show how the app looks in use. Your real data is saved.</span><button type="button" class="small primary" id="sairSim">Exit simulation</button></div>`:sp?`<div class="banner"><span class="small"><b>${sp} product(s) without a price.</b> Without a price the app can’t work out costs. Open the product and tap Edit.</span><button type="button" class="small" id="verSem">See products without a price</button></div>`:"";
   a.innerHTML=head+ban+({inicio,produtos,uso:telaUso,historico,ajustes}[tab])();
   const va=$("#verAb");if(va)va.onclick=()=>{buscaU="";ir("uso","")};
   const ss=$("#sairSim");if(ss)ss.onclick=sairSim;const es=$("#entrarSim");if(es)es.onclick=entrarSim;
@@ -402,7 +402,7 @@ function render(){migrar();renderTabs();const a=$("#app");
   bindPage();
 }
 function diasAtras(k){const x=new Date();x.setDate(x.getDate()-k);return x.toISOString().slice(0,10)}
-function usosEventos(){return[...S.usos.map(u=>({d:u.data,p:u.produtoId,c:custoUso(u)})),...S.movs.filter(m=>m.tipo==="saida"&&!m.venda&&!m.ajuste).map(m=>{const p=prod(m.produtoId);return{d:m.data,p:m.produtoId,c:p?m.qtd*(p.custoUnit||0):0,q:m.qtd}})]}
+function usosEventos(){return[...S.usos.map(u=>({d:u.data,p:u.produtoId,c:custoUso(u)})),...S.movs.filter(m=>m.tipo==="saida"&&!m.venda&&!m.ajuste).map(m=>{const p=prod(m.produtoId);return{d:m.data,p:m.produtoId,c:m.custo!=null?m.qtd*m.custo:(p?m.qtd*(p.custoUnit||0):0),q:m.qtd}})]}
 function hbars(rows,unit,fmt){const max=Math.max(1,...rows.map(r=>r[1]));const f=fmt||(v=>n(v));
   return`<div class="hb">${rows.map(([l,v,id])=>`<div class="hb-row" ${id?`data-prod="${id}"`:""} data-tip="${esc(l)}: ${esc(f(v))}${unit?" "+unit:""}"><span class="hb-l">${esc(l)}</span><span class="hb-t"><span class="hb-b" style="width:${Math.max(2,v/max*100)}%"></span></span><span class="hb-v num">${esc(f(v))}</span></div>`).join("")}</div>`}
 let per=30;
@@ -483,9 +483,7 @@ function inicio(){
   ${card("Spending by class",perTxt,gCls.length?hbars(gCls,"",eur0):`<div class="empty small">Shows once the products used have a price.</div>`)}
   ${card("Stock value by class","now",eCls.length?hbars(eCls,"",eur0):`<div class="empty small">Shows once there are priced products in stock.</div>`)}
   </div>
-  ${card("Low stock",`${baixo.length} below minimum`,baixoHtml)}
-  <div class="section"><div class="section-head"><h2>Open bottles now</h2><span class="small muted">${abertos.length}</span></div>
-    ${abertos.length?`<div class="list">${abertos.slice(0,5).map(frascoCard).join("")}</div>${abertos.length>5?`<button type="button" id="verAb">See all ${abertos.length} open bottles</button>`:""}`:`<div class="empty">No open bottles. When you tap Used on a product, the next bottle opens by itself.</div>`}</div>`;
+  ${card("Low stock",`${baixo.length} below minimum`,baixoHtml)}`;
 }
 function frascoCard(f){const p=prod(f.produtoId);const i=fInfo(f);
   return`<div class="item"><div class="row">${thumb(p)}<span class="title grow click" data-prod="${p.id}" style="cursor:pointer">${esc(p.nome)}</span><span class="small muted">${fLabel(f)} · opened ${fdate(f.abertoEm)}</span></div>
@@ -514,12 +512,11 @@ function migrar(){if(!S)return;let mud=false;
   if(!S.en2){S.produtos.forEach(p=>{p.classe=classeDe(p);p.nome=paraIngles(p.nome);if(p.categoria)p.categoria=CAT_EN[p.categoria]||paraIngles(p.categoria)});
     S.movs.forEach(m=>{if(OBS_EN[m.obs])m.obs=OBS_EN[m.obs]});S.en=1;S.en2=1;mud=true}
   if(S.lista&&!S.zerado&&!S.sim&&!S.usos.length&&!S.movs.length&&!S.frascos.some(f=>f.status!=="lacrado")){S.frascos=[];S.produtos.forEach(p=>{if(p.tipo==="unitario")p.qtd=0});S.zerado=true;mud=true}S.produtos.forEach(p=>{if(p.classe==="Lavatório"){p.classe="Revenda";mud=true}
-  if(classeDe(p)==="Revenda"&&p.tipo==="fracionavel"){const fs=S.frascos.filter(f=>f.produtoId===p.id&&f.status!=="finalizado");
-    p.tipo="unitario";p.unidade="un";p.qtd=fs.length;p.custoUnit=p.custoPadrao||0;p.revenda=true;p.precoVenda=p.precoVenda||0;
-    const ids=S.frascos.filter(f=>f.produtoId===p.id).map(f=>f.id);S.frascos=S.frascos.filter(f=>f.produtoId!==p.id);S.usos=S.usos.filter(u=>!ids.includes(u.frascoId));mud=true}
-  if(classeDe(p)==="Coloração"&&p.tipo==="fracionavel"){const fs=S.frascos.filter(f=>f.produtoId===p.id&&f.status!=="finalizado");
-    p.tipo="unitario";p.unidade="un";p.qtd=fs.length;p.custoUnit=p.custoPadrao||0;
-    const ids=S.frascos.filter(f=>f.produtoId===p.id).map(f=>f.id);S.frascos=S.frascos.filter(f=>f.produtoId!==p.id);S.usos=S.usos.filter(u=>!ids.includes(u.frascoId));mud=true}
+  if(p.tipo==="fracionavel"){const fs=S.frascos.filter(f=>f.produtoId===p.id);const cu=p.custoPadrao||0;
+    S.usos.filter(u=>u.produtoId===p.id).forEach(u=>{const f=fs.find(x=>x.id===u.frascoId);S.movs.push({id:u.id,produtoId:p.id,tipo:"saida",qtd:1,data:u.data,hora:u.hora,ts:u.ts,obs:"",rapido:true,custo:f?f.custo:cu})});
+    p.tipo="unitario";p.unidade="un";p.qtd=fs.filter(f=>f.status!=="finalizado").length;p.custoUnit=cu;delete p.volumePadrao;delete p.custoPadrao;
+    if(classeDe(p)==="Revenda"){p.revenda=true;p.precoVenda=p.precoVenda||0}
+    const ids=fs.map(f=>f.id);S.frascos=S.frascos.filter(f=>f.produtoId!==p.id);S.usos=S.usos.filter(u=>!ids.includes(u.frascoId)&&u.produtoId!==p.id);mud=true}
   if(classeDe(p)==="Revenda"&&!p.revenda){p.revenda=true;p.precoVenda=p.precoVenda||0;mud=true}});if(mud)save()}
 let classe="";
 function prodItem(p){const e=estoqueProduto(p);const lo=abaixo(p);
@@ -562,14 +559,14 @@ function produtos(){
 }
 let buscaU="";
 function telaUso(){const q=buscaU.trim().toLowerCase();
-  const recentes=[...new Set([...S.usos].sort((a,b)=>(b.ts||0)-(a.ts||0)).map(u=>u.produtoId))];
-  const emUso=[...new Set([...S.frascos.filter(f=>f.status==="aberto").map(f=>f.produtoId),...recentes])].map(prod).filter(Boolean);
+  const recentes=[...new Set(S.movs.filter(m=>m.tipo==="saida"&&(m.rapido||m.venda)).sort((a,b)=>(b.ts||0)-(a.ts||0)).map(m=>m.produtoId))].slice(0,20);
+  const emUso=recentes.map(prod).filter(Boolean);
   const ps=q?S.produtos.filter(p=>(p.nome+" "+p.categoria+" "+classeDe(p)).toLowerCase().includes(q)).sort((a,b)=>cmp(a.nome,b.nome)).slice(0,40):emUso;
   const hoje=S.usos.filter(u=>u.data===today()).length+S.movs.filter(m=>m.tipo==="saida"&&m.data===today()&&m.rapido).length;
   return`<div class="section"><div class="section-head"><h2>Used</h2><span class="small muted">${hoje} use(s) today</span></div>
-  <p class="small muted" style="margin:0">Tap <b>Used</b> once per client. Date and time are saved automatically.</p>
+  <p class="small muted" style="margin:0">Tap <b>Used</b> to take 1 unit out of stock. Date and time are saved automatically.</p>
   <input type="search" id="buscaU" placeholder="Which product? e.g. 6/0, shampoo" value="${esc(buscaU)}" aria-label="Search product">
-  ${!q?`<h3 class="ghead">In use now</h3>`:""}
+  ${!q?`<h3 class="ghead">Recently used</h3>`:""}
   ${ps.length?`<div class="list">${ps.map(prodItem).join("")}</div>`:`<div class="empty">${q?"Nothing found.":"No products in use. Search above or tap Used on the Products screen."}</div>`}</div>`}
 function historico(){
   const ev=[...S.usos.map(u=>({k:"uso",d:u.data,t:u.ts||0,o:u})),...S.movs.map(m=>({k:"mov",d:m.data,t:m.ts||0,o:m}))].sort((a,b)=>b.d.localeCompare(a.d)||b.t-a.t).slice(0,200);
@@ -588,14 +585,10 @@ function ajustes(){
   <textarea id="impTxt" rows="3" placeholder="Paste the backup here" aria-label="Paste backup"></textarea>
   <input type="file" id="impFile" accept=".json,application/json,text/plain" aria-label="Backup file">
   <div class="btns"><button type="button" id="imp">Restore</button></div><div id="impMsg"></div></div>
-  <div class="item"><h3>Reset stock to zero</h3><p class="small muted" style="margin:0">Keeps the ${S.produtos.length} products, classes, photos and prices. Sets every quantity to zero and deletes bottles, uses and history, so you can start counting from scratch.</p><div class="btns"><button type="button" class="danger" id="zerarEst">Reset stock</button></div><div id="zerarEstCf"></div></div>
+  <div class="item"><h3>Reset stock to zero</h3><p class="small muted" style="margin:0">Keeps the ${S.produtos.length} products, classes, photos and prices. Sets every quantity to zero and deletes the history, so you can start counting from scratch.</p><div class="btns"><button type="button" class="danger" id="zerarEst">Reset stock</button></div><div id="zerarEstCf"></div></div>
   <div class="item"><h3>Simulation</h3><p class="small muted" style="margin:0">${S.sim?"You are looking at a made-up month.":"Shows the app as if it had been used for a month, with estimated prices. Your data is kept safe."}</p><div class="btns">${S.sim?'<button type="button" class="primary" id="sairSim">Exit simulation</button>':'<button type="button" id="entrarSim">See 1-month simulation</button>'}</div></div>
   <div class="item"><h3>Start over</h3><p class="small muted" style="margin:0">Goes back to the list of 132 products, with zero quantities, no prices and no history.</p><div class="btns"><button type="button" id="relista">Reload list</button></div><div id="relistaCf"></div></div>
-  <div class="item"><h3>Delete everything</h3><div class="btns"><button type="button" class="danger" id="zerar">Delete all data</button></div><div id="zerarCf"></div></div></div>
-  <div class="section"><h2>How costs are worked out</h2><div class="item small">
-  <p style="margin:0"><b>Finished bottle:</b> bottle price ÷ number of times you tapped Used on it. That is the real cost per client.</p>
-  <p style="margin:0"><b>Bottle still open:</b> the app estimates it from the average uses of earlier bottles of the same product. For the first bottle, the cost shows once it runs out.</p>
-  <p style="margin:0"><b>So tap “Finished”</b> when you throw a bottle away. If you forget, you can mark it later in Details.</p></div></div>`;
+  <div class="item"><h3>Delete everything</h3><div class="btns"><button type="button" class="danger" id="zerar">Delete all data</button></div><div id="zerarCf"></div></div></div>`;
 }
 
 /* ---------- eventos da página ---------- */
@@ -623,7 +616,7 @@ function bindPage(){
     if(t.id==="imp"){const m=$("#impMsg");const go=txt=>{try{const o=JSON.parse(txt);if(!o||!Array.isArray(o.produtos))throw 0;S=Object.assign(blank(),o);commit("Backup restored")}catch(_){m.innerHTML='<div class="msg err">This text is not a valid backup for this app.</div>'}};
       const f=$("#impFile").files[0];if(f){const r=new FileReader();r.onload=()=>go(r.result);r.readAsText(f)}else go($("#impTxt").value);return}
     if(t.id==="relista"){confirmBox($("#relistaCf"),"This replaces all current data with the product list, everything at zero.",()=>{S=seed();commit("List reloaded")},"Reload");return}
-    if(t.id==="zerarEst"){confirmBox($("#zerarEstCf"),S.sim?"You are in the simulation. Exit it first to reset your real data.":"Set every quantity to zero and delete bottles, uses and history? The products stay saved.",()=>{if(S.sim){sairSim();return}
+    if(t.id==="zerarEst"){confirmBox($("#zerarEstCf"),S.sim?"You are in the simulation. Exit it first to reset your real data.":"Set every quantity to zero and delete the history? The products stay saved.",()=>{if(S.sim){sairSim();return}
       S.produtos.forEach(p=>{if(p.tipo==="unitario")p.qtd=0});S.frascos=[];S.usos=[];S.movs=[];commit("Stock reset")},S.sim?"Exit simulation":"Reset");return}
     if(t.id==="zerar"){confirmBox($("#zerarCf"),"This deletes all products, bottles and history on this device. Make a backup first.",()=>{S=blank();commit("All data deleted")});return}
     if(d.prod&&t.tagName!=="BUTTON"||d.prod)return detalhe(d.prod);
@@ -634,19 +627,16 @@ function bindPage(){
 
 /* ---------- formulários ---------- */
 function formProduto(id){
-  const p=id?prod(id):{tipo:"fracionavel",unidade:"ml",nome:"",categoria:"",estoqueMin:1};
+  const p=id?prod(id):{tipo:"unitario",unidade:"un",nome:"",categoria:"",estoqueMin:1};
   const ed=!!id;
   modal(ed?"Edit product":"New product",`<form id="f">
-   ${ed?"":`<div class="seg" role="radiogroup" aria-label="Type">
-     <label><input type="radio" name="tipo" value="unitario" ${p.tipo==="unitario"?"checked":""}><span><b>By unit</b><br><span class="hint">Goes in and out one unit at a time. e.g. toilet paper, gloves, disposable towels.</span></span></label>
-     <label><input type="radio" name="tipo" value="fracionavel" ${p.tipo==="fracionavel"?"checked":""}><span><b>By bottle</b><br><span class="hint">Each bottle is used a little at a time. e.g. toner, shampoo, developer.</span></span></label></div>`}
    <label>Name<input id="pNome" name="nome" required value="${esc(p.nome)}" placeholder="e.g. Toner 6.0 Dark Blonde"></label>
    <label>Class<select id="pCls" name="classe">${CLASSES.map(([c])=>`<option value="${c}" ${(ed?classeDe(p):(classe||"Coloração"))===c?"selected":""}>${nomeCls(c)}</option>`).join("")}</select></label>
    <label>Brand or line<span class="hint">Optional. e.g. Koleston, Color Touch, Fusion</span><input id="pCat" name="categoria" value="${esc(p.categoria)}" list="cats"></label>
    <datalist id="cats">${[...new Set(S.produtos.map(x=>x.categoria).filter(Boolean))].map(c=>`<option value="${esc(c)}">`).join("")}</datalist>
    <div id="campos"></div><div id="err"></div>
    <div class="btns"><button class="primary" type="submit">${ed?"Save":"Add product"}</button>${ed?`<button type="button" class="danger" id="del">Delete product</button>`:""}</div><div id="delCf"></div></form>`,m=>{
-    const campos=()=>{const t=ed?p.tipo:m.querySelector("[name=tipo]:checked").value;
+    const campos=()=>{const t="unitario";
       m.querySelector("#campos").innerHTML=t==="unitario"?`<div class="grid2">
         <label>Unit<input id="pUn" name="unidade" value="${esc(p.tipo==="unitario"?p.unidade:"un")}" placeholder="unit, roll, pair, pack"></label>
         <label>${p.revenda?"Cost price (€)":"Cost per unit (€)"}<input id="pCu" name="custoUnit" inputmode="decimal" value="${p.custoUnit||""}" placeholder="1.90"></label>
@@ -657,9 +647,9 @@ function formProduto(id){
         <label>Price of one bottle (€)<input id="pCp" name="custoPadrao" inputmode="decimal" required value="${p.custoPadrao||""}" placeholder="32.00"></label>
         <label>Minimum stock (bottles)<input id="pMin" name="estoqueMin" inputmode="decimal" value="${p.estoqueMin??1}"></label>
         <label>Sealed bottles in stock now${ed?'<span class="hint">Change it here to correct the stock</span>':""}<input id="pQf" name="qtdFrascos" inputmode="numeric" value="${ed?S.frascos.filter(f=>f.produtoId===p.id&&f.status==="lacrado").length:1}"></label></div>`};
-    campos();m.querySelectorAll("[name=tipo]").forEach(r=>r.onchange=campos);
+    campos();
     const del=m.querySelector("#del");if(del)del.onclick=()=>confirmBox(m.querySelector("#delCf"),"Delete this product and all its history?",()=>{S.produtos=S.produtos.filter(x=>x.id!==id);const fs=S.frascos.filter(f=>f.produtoId===id).map(f=>f.id);S.frascos=S.frascos.filter(f=>f.produtoId!==id);S.usos=S.usos.filter(u=>!fs.includes(u.frascoId));S.movs=S.movs.filter(x=>x.produtoId!==id);commit("Product deleted")});
-    m.querySelector("#f").onsubmit=e=>{e.preventDefault();const fd=Object.fromEntries(new FormData(e.target));const t=ed?p.tipo:fd.tipo;const err=m.querySelector("#err");
+    m.querySelector("#f").onsubmit=e=>{e.preventDefault();const fd=Object.fromEntries(new FormData(e.target));const t="unitario";const err=m.querySelector("#err");
       const nm=fd.nome.trim();if(!nm){err.innerHTML='<div class="msg err">Give the product a name.</div>';return}
       const oldV=p.volumePadrao,oldC=p.custoPadrao;const o=ed?p:{id:uid(),tipo:t};o.nome=nm;o.categoria=fd.categoria.trim();o.classe=fd.classe;o.unidade=(fd.unidade||o.unidade||"un").trim();o.estoqueMin=num(fd.estoqueMin)||0;
       if(t==="unitario"){o.custoUnit=num(fd.custoUnit)||0;o.precoVenda=num(fd.precoVenda)||0;
