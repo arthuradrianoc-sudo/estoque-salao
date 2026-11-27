@@ -1,8 +1,8 @@
 {
-  "name": "Estoque Danilo Possato",
+  "name": "Danilo Possato Stock",
   "short_name": "D. Possato",
-  "description": "Controle de estoque do Danilo Possato Hair Studio: produtos, frascos e custo por atendimento.",
-  "lang": "pt-PT",
+  "description": "Stock control for Danilo Possato Hair Studio: products, bottles and cost per client.",
+  "lang": "en-IE",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
@@ -10,8 +10,21 @@
   "background_color": "#0b0b0c",
   "theme_color": "#0b0b0c",
   "icons": [
-    {"src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png"},
-    {"src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png"},
-    {"src": "icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+    {
+      "src": "icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    },
+    {
+      "src": "icons/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
   ]
 }
