@@ -350,7 +350,7 @@ function render(){migrar();renderTabs();const a=$("#app");
   bindPage();
 }
 function diasAtras(k){const x=new Date();x.setDate(x.getDate()-k);return x.toISOString().slice(0,10)}
-function usosEventos(){return[...S.usos.map(u=>({d:u.data,p:u.produtoId,c:custoUso(u)})),...S.movs.filter(m=>m.tipo==="saida"&&!m.venda).map(m=>{const p=prod(m.produtoId);return{d:m.data,p:m.produtoId,c:p?m.qtd*(p.custoUnit||0):0,q:m.qtd}})]}
+function usosEventos(){return[...S.usos.map(u=>({d:u.data,p:u.produtoId,c:custoUso(u)})),...S.movs.filter(m=>m.tipo==="saida"&&!m.venda&&!m.ajuste).map(m=>{const p=prod(m.produtoId);return{d:m.data,p:m.produtoId,c:p?m.qtd*(p.custoUnit||0):0,q:m.qtd}})]}
 function hbars(rows,unit){const max=Math.max(1,...rows.map(r=>r[1]));
   return`<div class="hb">${rows.map(([l,v,id])=>`<div class="hb-row" ${id?`data-prod="${id}"`:""} title="${esc(l)}: ${v} ${unit}"><span class="hb-l">${esc(l)}</span><span class="hb-t"><span class="hb-b" style="width:${Math.max(2,v/max*100)}%"></span></span><span class="hb-v num">${v}</span></div>`).join("")}</div>`}
 function inicio(){
@@ -537,23 +537,26 @@ function formProduto(id){
         <label>Unidade<input id="pUn" name="unidade" value="${esc(p.tipo==="unitario"?p.unidade:"un")}" placeholder="un, rolo, par, pacote"></label>
         <label>${p.revenda?"Preço de custo (€)":"Custo por unidade (€)"}<input id="pCu" name="custoUnit" inputmode="decimal" value="${p.custoUnit||""}" placeholder="1,90"></label>
         <label>Preço de venda (€)<span class="hint">Só para produtos que vocês vendem</span><input id="pPv" name="precoVenda" inputmode="decimal" value="${p.precoVenda||""}" placeholder="24,00"></label>
-        ${ed?"":`<label>Quantidade em estoque agora<input id="pQ" name="qtd" inputmode="decimal" value="0"></label>`}
+        <label>Quantidade em estoque agora${ed?'<span class="hint">Mude aqui para corrigir o estoque</span>':""}<input id="pQ" name="qtd" inputmode="decimal" value="${ed?String(p.qtd||0).replace(".",","):0}"></label>
         <label>Estoque mínimo<span class="hint">Avisa quando ficar abaixo</span><input id="pMin" name="estoqueMin" inputmode="decimal" value="${p.estoqueMin??0}"></label></div>`:
        `<div class="grid2">
         <label>Preço de um frasco (€)<input id="pCp" name="custoPadrao" inputmode="decimal" required value="${p.custoPadrao||""}" placeholder="32,00"></label>
         <label>Estoque mínimo (frascos)<input id="pMin" name="estoqueMin" inputmode="decimal" value="${p.estoqueMin??1}"></label>
-        ${ed?"":`<label>Frascos lacrados em estoque agora<input id="pQf" name="qtdFrascos" inputmode="numeric" value="1"></label>`}</div>`};
+        <label>Frascos lacrados em estoque agora${ed?'<span class="hint">Mude aqui para corrigir o estoque</span>':""}<input id="pQf" name="qtdFrascos" inputmode="numeric" value="${ed?S.frascos.filter(f=>f.produtoId===p.id&&f.status==="lacrado").length:1}"></label></div>`};
     campos();m.querySelectorAll("[name=tipo]").forEach(r=>r.onchange=campos);
     const del=m.querySelector("#del");if(del)del.onclick=()=>confirmBox(m.querySelector("#delCf"),"Apagar este produto e todo o histórico dele?",()=>{S.produtos=S.produtos.filter(x=>x.id!==id);const fs=S.frascos.filter(f=>f.produtoId===id).map(f=>f.id);S.frascos=S.frascos.filter(f=>f.produtoId!==id);S.usos=S.usos.filter(u=>!fs.includes(u.frascoId));S.movs=S.movs.filter(x=>x.produtoId!==id);commit("Produto apagado")});
     m.querySelector("#f").onsubmit=e=>{e.preventDefault();const fd=Object.fromEntries(new FormData(e.target));const t=ed?p.tipo:fd.tipo;const err=m.querySelector("#err");
       const nm=fd.nome.trim();if(!nm){err.innerHTML='<div class="msg err">Dê um nome ao produto.</div>';return}
       const oldV=p.volumePadrao,oldC=p.custoPadrao;const o=ed?p:{id:uid(),tipo:t};o.nome=nm;o.categoria=fd.categoria.trim();o.classe=fd.classe;o.unidade=(fd.unidade||o.unidade||"un").trim();o.estoqueMin=num(fd.estoqueMin)||0;
-      if(t==="unitario"){o.custoUnit=num(fd.custoUnit)||0;o.precoVenda=num(fd.precoVenda)||0;if(!ed)o.qtd=num(fd.qtd)||0}
+      if(t==="unitario"){o.custoUnit=num(fd.custoUnit)||0;o.precoVenda=num(fd.precoVenda)||0;
+        if(!ed)o.qtd=num(fd.qtd)||0;else{const nq=num(fd.qtd);if(isFinite(nq)&&nq>=0&&nq!==o.qtd){const d=nq-o.qtd;S.movs.push({id:uid(),produtoId:o.id,tipo:d>0?"entrada":"saida",qtd:Math.abs(d),data:today(),hora:agora(),ts:Date.now(),obs:"Ajuste manual",ajuste:true});o.qtd=nq}}}
       else{o.volumePadrao=o.volumePadrao||1;o.custoPadrao=num(fd.custoPadrao);if(!(o.custoPadrao>=0)){err.innerHTML='<div class="msg err">Informe o preço de um frasco.</div>';return}}
       if(!ed){S.produtos.push(o);if(t==="unitario"&&o.qtd>0)S.movs.push({id:uid(),produtoId:o.id,tipo:"entrada",qtd:o.qtd,custoUnit:o.custoUnit,data:today(),obs:"Estoque inicial"});
         if(t==="fracionavel"){const q=Math.max(0,Math.round(num(fd.qtdFrascos)||0));for(let i=0;i<q;i++)S.frascos.push(novoFrasco(o))}}
       if(ed&&t==="fracionavel")S.frascos.forEach(f=>{if(f.produtoId===o.id&&usosDe(f.id).length===0&&f.status!=="finalizado"&&f.custo===oldC){f.custo=o.custoPadrao}});
       if(ed&&t==="unitario")delete o.contar;
+      if(ed&&t==="fracionavel"){const nf=Math.round(num(fd.qtdFrascos));const lac=S.frascos.filter(f=>f.produtoId===o.id&&f.status==="lacrado");
+        if(isFinite(nf)&&nf>=0&&nf!==lac.length){if(nf>lac.length){for(let i=lac.length;i<nf;i++)S.frascos.push(novoFrasco(o))}else{const rm=lac.slice(nf).map(f=>f.id);S.frascos=S.frascos.filter(f=>!rm.includes(f.id))}}}
       o.revenda=o.classe==="Revenda";if(o.revenda&&o.tipo==="fracionavel"){o.tipo="fracionavel"}
       commit(ed?"Produto salvo":"Produto cadastrado")};
   });
