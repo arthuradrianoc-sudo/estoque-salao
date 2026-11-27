@@ -1,22 +1,23 @@
 <!doctype html><html lang="pt-PT"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icons/apple-touch-icon.png"><link rel="icon" href="icons/icon-192.png">
-<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Possatto"><meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="D. Possato"><meta name="apple-mobile-web-app-status-bar-style" content="black">
 <style>[hidden]{display:none!important}body{margin:0}:root{padding-top:env(safe-area-inset-top,0px)}</style>
-<title>Estoque · Danilo Possatto</title>
+<title>Estoque · Danilo Possato Hair Studio</title>
 <meta name="claude:viewport-fit-sides" content="cover">
-<meta name="theme-color" content="#f1eff5">
+<meta name="theme-color" content="#0b0b0c">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sora:wght@500;600;700&family=Inter:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=Sora:wght@500;600;700&family=Inter:wght@400;500;600&display=swap">
 <style>
 /* Layout: app de uma coluna com abas fixas embaixo (celular primeiro), até 760px no computador */
 :root{
   /* tema único claro, estilo vidro */
-  color-scheme:light;
-  --bg:#f1eff5; --surface:rgba(255,255,255,.58); --surface-strong:rgba(255,255,255,.82); --fg:#1f2330; --muted:#5d6273; --line:rgba(31,35,48,.09);
-  --rim:rgba(255,255,255,.85); --shadow:0 10px 30px -12px rgba(70,40,80,.22),0 1px 2px rgba(70,40,80,.06); --blur:blur(18px) saturate(170%);
-  --blob1:#f3a7c8; --blob2:#ffd3a9; --blob3:#a9e0e6; --blob4:#d8caf6;
-  --accent:#a3285f; --accent-soft:#f7e4ed; --on-accent:#ffffff;
-  --ok:#1f7a5a; --ok-soft:#dff2ea; --warn:#a15c00; --warn-soft:#fbecd5; --bad:#b3261e; --bad-soft:#fbe1df;
+  /* tema único escuro (preto da marca Danilo Possato), estilo vidro */
+  color-scheme:dark;
+  --bg:#0b0b0c; --surface:rgba(255,255,255,.06); --surface-strong:rgba(28,28,30,.92); --fg:#f3f0ea; --muted:#a19d96; --line:rgba(255,255,255,.1);
+  --rim:rgba(255,255,255,.12); --shadow:0 12px 32px -14px rgba(0,0,0,.7),0 1px 2px rgba(0,0,0,.4); --blur:blur(18px) saturate(140%);
+  --blob1:#2a2722; --blob2:#1f1f22; --blob3:#26231f; --blob4:#1c1c1e;
+  --accent:#e6dccb; --accent-soft:rgba(230,220,203,.13); --on-accent:#0b0b0c;
+  --ok:#6fd4a8; --ok-soft:rgba(111,212,168,.14); --warn:#f2bc6b; --warn-soft:rgba(242,188,107,.15); --bad:#ff8f86; --bad-soft:rgba(255,143,134,.15);
   --font-display:"Sora",system-ui,sans-serif; --font-body:"Inter",system-ui,-apple-system,"Segoe UI",sans-serif;
   --r:12px;
 }
@@ -61,7 +62,7 @@ button.danger{color:var(--bad);border-color:var(--bad)}
 button.small{padding:6px 10px;min-height:34px;font-size:.85rem}
 button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .btns{display:flex;gap:8px;flex-wrap:wrap}
-button.usei.vendi{background:linear-gradient(180deg,#2f8f6d,#1f7a5a);border-color:rgba(255,255,255,.35);box-shadow:0 6px 16px -6px rgba(31,122,90,.55)}
+button.usei.vendi{color:#fff;background:linear-gradient(180deg,#2f8f6d,#1f7a5a);border-color:rgba(255,255,255,.35);box-shadow:0 6px 16px -6px rgba(31,122,90,.55)}
 button.usei.vendi:hover{background:linear-gradient(180deg,#36a07a,#23855f)}
 button.usei{min-width:84px;min-height:44px;font-size:1rem;border-radius:12px}
 .toast{display:flex;align-items:center;gap:12px;width:max-content}
@@ -133,9 +134,9 @@ nav.tabs button.use{color:var(--on-accent);background:var(--accent);border-radiu
 .hb-t{height:12px}
 .hb-b{display:block;height:100%;background:var(--accent);opacity:.75;border-radius:0 4px 4px 0}
 .hb-v{font-weight:600;min-width:2ch;text-align:right}
-img.thumb{width:48px;height:56px;object-fit:contain;flex:none;filter:drop-shadow(0 4px 6px rgba(70,40,80,.18))}
+img.thumb{width:48px;height:56px;object-fit:contain;flex:none;filter:drop-shadow(0 4px 6px rgba(0,0,0,.5))}
 .hero-img{display:flex;justify-content:center;padding:4px 0}
-img.big{height:130px;width:auto;max-width:100%;object-fit:contain;filter:drop-shadow(0 10px 14px rgba(70,40,80,.22))}
+img.big{height:130px;width:auto;max-width:100%;object-fit:contain;filter:drop-shadow(0 10px 14px rgba(0,0,0,.55))}
 /* rótulos em destaque (maiúsculas) */
 h2{text-transform:uppercase;letter-spacing:.07em;font-size:.92rem;font-weight:700}
 .modal-head h2{text-transform:none;letter-spacing:-.01em;font-size:1.1rem}
@@ -147,8 +148,8 @@ h2{text-transform:uppercase;letter-spacing:.07em;font-size:.92rem;font-weight:70
 .pill{text-transform:uppercase;letter-spacing:.05em;font-size:.64rem;padding:3px 8px}
 nav.tabs button span{text-transform:uppercase;letter-spacing:.04em;font-size:.62rem;font-weight:600}
 .swipe-ind{position:fixed;left:0;top:50%;z-index:50;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;opacity:0;pointer-events:none;
-  transform:translate(-40px,-50%);background:rgba(255,255,255,.85);color:var(--fg);box-shadow:var(--shadow);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);transition:background .15s,color .15s}
-.swipe-ind svg{width:22px;height:22px}.swipe-ind.pronto{background:var(--accent);color:#fff}
+  transform:translate(-40px,-50%);background:rgba(40,40,42,.9);color:var(--fg);box-shadow:var(--shadow);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);transition:background .15s,color .15s}
+.swipe-ind svg{width:22px;height:22px}.swipe-ind.pronto{background:var(--accent);color:var(--on-accent)}
 /* ---------- vidro ---------- */
 body::after{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
   background:radial-gradient(42% 34% at 8% 6%,var(--blob1),transparent 70%),radial-gradient(38% 30% at 96% 18%,var(--blob2),transparent 70%),
@@ -156,31 +157,34 @@ body::after{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
 .tile,.item,.cls,.empty,.banner,.tablewrap,nav.tabs,.modal,.card{background:var(--surface);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur);
   border:1px solid var(--rim);box-shadow:var(--shadow)}
 .tile,.item,.cls,.banner{border-radius:18px}
-.banner{background:linear-gradient(135deg,rgba(255,236,210,.75),rgba(255,255,255,.55))}
-.banner.sim{background:linear-gradient(135deg,rgba(214,236,255,.8),rgba(255,255,255,.55))}
+.banner{background:linear-gradient(135deg,rgba(242,188,107,.16),rgba(255,255,255,.04))}
+.banner.sim{background:linear-gradient(135deg,rgba(150,190,240,.16),rgba(255,255,255,.04))}
 .empty{border-style:solid;box-shadow:none}
 table{background:transparent} th,td{border-bottom-color:var(--line)}
-nav.tabs{background:rgba(255,255,255,.62);border-width:1px 0 0}
+nav.tabs{background:rgba(14,14,15,.78);border-width:1px 0 0}
 .modal{background:var(--surface-strong);border-radius:22px 22px 0 0}
 @media (min-width:640px){.modal{border-radius:22px}}
-.modal-bg{background:rgba(40,25,50,.18);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
-.modal .item{background:rgba(255,255,255,.55);box-shadow:none}
-button,.btn{background:rgba(255,255,255,.6);border-color:var(--rim);box-shadow:0 1px 2px rgba(70,40,80,.08);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
-button:hover{background:rgba(255,255,255,.85)}
-button.primary{background:linear-gradient(180deg,#bd3a76,var(--accent));border-color:rgba(255,255,255,.35);box-shadow:0 6px 16px -6px rgba(163,40,95,.55),inset 0 1px 0 rgba(255,255,255,.3)}
-button.primary:hover{background:linear-gradient(180deg,#c84682,#ad2d67)}
-button.chip.on{background:var(--fg);color:#fff;border-color:var(--fg)}
+.modal-bg{background:rgba(0,0,0,.55);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+.modal .item{background:rgba(255,255,255,.05);box-shadow:none}
+button,.btn{background:rgba(255,255,255,.07);border-color:var(--rim);box-shadow:0 1px 2px rgba(0,0,0,.3);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+button:hover{background:rgba(255,255,255,.13)}
+button.primary{background:linear-gradient(180deg,#f6f0e6,var(--accent));border-color:rgba(255,255,255,.5);color:var(--on-accent);box-shadow:0 6px 18px -8px rgba(230,220,203,.45),inset 0 1px 0 rgba(255,255,255,.6)}
+button.primary:hover{background:linear-gradient(180deg,#fffaf2,#efe6d6)}
+button.chip.on{background:var(--fg);color:var(--bg);border-color:var(--fg)}
 nav.tabs button{background:none;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none}
-nav.tabs button.use{background:linear-gradient(180deg,#bd3a76,var(--accent));box-shadow:0 6px 16px -6px rgba(163,40,95,.6)}
+nav.tabs button.use{background:linear-gradient(180deg,#f6f0e6,var(--accent));box-shadow:0 6px 18px -8px rgba(230,220,203,.5)}
 .x{background:none;box-shadow:none;border:0}
-input,select,textarea{background:rgba(255,255,255,.65);border-color:var(--rim);box-shadow:inset 0 1px 2px rgba(70,40,80,.06)}
-.seg label{background:rgba(255,255,255,.5);border-color:var(--rim)}
-.logo{background:linear-gradient(135deg,#d0558c,var(--accent));box-shadow:0 6px 14px -6px rgba(163,40,95,.6)}
-.bar{background:rgba(31,35,48,.08)} .bar>span{background:linear-gradient(90deg,#d0558c,var(--accent))}
-.toast{background:rgba(31,35,48,.82);color:#fff;-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
-.toast button{background:transparent;box-shadow:none;color:#fff;border-color:rgba(255,255,255,.6)}
-.msg.info{background:rgba(247,228,237,.7)}
-@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){.tile,.item,.cls,.empty,nav.tabs,.modal{background:rgba(255,255,255,.92)}}
+input,select,textarea{background:rgba(255,255,255,.06);border-color:var(--rim);box-shadow:inset 0 1px 2px rgba(0,0,0,.3)}
+.seg label{background:rgba(255,255,255,.05);border-color:var(--rim)}
+.logo{background:none;box-shadow:none;width:46px;height:46px;border-radius:0}.logo img{width:46px;height:46px;display:block}
+.bar{background:rgba(255,255,255,.08)} .bar>span{background:linear-gradient(90deg,#9e978b,var(--accent))}
+.toast{background:rgba(245,240,232,.94);color:#0b0b0c;-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
+.toast button{background:transparent;box-shadow:none;color:#0b0b0c;border-color:rgba(0,0,0,.45)}
+.msg.info{background:var(--accent-soft)}
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){.tile,.item,.cls,.empty,nav.tabs,.modal{background:#1a1a1c}}
+h1.marca{font-family:"Cormorant Garamond",Georgia,serif;font-weight:600;text-transform:uppercase;letter-spacing:.14em;font-size:1.3rem;line-height:1.1}
+.studio{text-transform:uppercase;letter-spacing:.22em;font-size:.72rem;color:var(--fg);opacity:.8}
+body::after{opacity:.9}
 </style>
 </head><body>
 
@@ -197,6 +201,7 @@ const $=s=>document.querySelector(s);
 const uid=()=>Math.random().toString(36).slice(2,10)+Date.now().toString(36).slice(-4);
 const brl=v=>(isFinite(v)?v:0).toLocaleString("pt-PT",{style:"currency",currency:"EUR"});
 const n=(v,d=1)=>(isFinite(v)?v:0).toLocaleString("pt-BR",{maximumFractionDigits:d});
+const LOGO="data:image/webp;base64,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";
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const today=()=>new Date().toISOString().slice(0,10);
 const fdate=d=>d?new Date(d+"T12:00:00").toLocaleDateString("pt-BR"):"—";
@@ -339,7 +344,7 @@ function confirmBox(el,text,onYes,label="Apagar"){
 
 /* ---------- telas ---------- */
 function render(){migrar();renderTabs();const a=$("#app");
-  const head=`<header class="top"><div class="brand"><div class="logo">${ICON.produtos}</div><div><h1>Danilo Possatto</h1><div class="small muted">Estoque do salão · ${new Date().toLocaleDateString("pt-BR",{weekday:"long",day:"numeric",month:"long"})}</div></div></div></header>`;
+  const head=`<header class="top"><div class="brand"><div class="logo"><img src="${LOGO}" alt="dP"></div><div><h1 class="marca">Danilo Possato</h1><div class="small muted"><span class="studio">Hair Studio</span> · ${new Date().toLocaleDateString("pt-BR",{weekday:"long",day:"numeric",month:"long"})}</div></div></div></header>`;
   const sp=S.produtos.filter(semPreco).length;
   const ban=S.sim?`<div class="banner sim"><span class="small"><b>Simulação de 1 mês.</b> Dados e preços fictícios, só para você ver como o app fica com uso. Seus dados reais estão guardados.</span><button type="button" class="small primary" id="sairSim">Sair da simulação</button></div>`:sp?`<div class="banner"><span class="small"><b>${sp} produto(s) sem preço.</b> Sem o preço o app não calcula o custo por atendimento. Abra o produto e toque em Editar.</span><button type="button" class="small" id="verSem">Ver produtos sem preço</button></div>`:"";
   a.innerHTML=head+ban+({inicio,produtos,uso:telaUso,historico,ajustes}[tab])();
