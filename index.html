@@ -407,7 +407,7 @@ const ICON={
  uso:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>',
  historico:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>',
  ajustes:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg>'};
-const TABS=[["inicio","Home"],["produtos","Products"],["notas","Invoices"],["historico","History"],["ajustes","Backup"]];
+const TABS=[["inicio","Home"],["produtos","Products"],["notas","Invoices"],["historico","History"],["ajustes","Settings"]];
 function renderTabs(){$("#tabs").innerHTML=TABS.map(([k,l])=>`<button type="button" data-tab="${k}" class="${k===tab?"on":""} ${k==="uso"?"use":""}" ${k===tab?'aria-current="page"':""}>${ICON[k]}<span>${l}</span></button>`).join("")}
 /* ---------- voltar (gesto e botão do celular) ---------- */
 let HIST=false;try{HIST=window.top===window}catch(e){}
@@ -519,7 +519,7 @@ function inicio(){
   const simBox=!S.sim&&!ev.length?`<div class="card"><div class="section-head"><h2>Want to see it in use?</h2></div><p class="small muted" style="margin:0">Generate a made-up month of clients to see the charts and costs working. Your data is not deleted.</p><div class="btns"><button type="button" class="primary" id="entrarSim">See 1-month simulation</button></div></div>`:"";
   const perTxt=per===90?"last 90 days, by week":`last ${per} days`;
   const card=(t,sub,body,cls="")=>`<div class="card ${cls}"><div class="section-head"><h2>${t}</h2><span class="small muted">${sub}</span></div>${body}</div>`;
-  return notasHome()+simBox+`<div class="section-head"><h2>Dashboard</h2><div class="seg-per" role="group" aria-label="Period">${[7,30,90].map(d=>`<button type="button" class="chip${per===d?" on":""}" data-per="${d}">${d} days</button>`).join("")}</div></div>
+  return notasHome()+`<div class="section-head"><h2>Dashboard</h2><div class="seg-per" role="group" aria-label="Period">${[7,30,90].map(d=>`<button type="button" class="chip${per===d?" on":""}" data-per="${d}">${d} days</button>`).join("")}</div></div>
   <div class="tiles kpis">
     <div class="tile"><div class="lbl">Uses</div><div class="val num">${n(usos,0)}</div>${delta(usos,usosA)}</div>
     <div class="tile"><div class="lbl">Spent on products</div><div class="val num">${brl(gasto)}</div>${delta(gasto,gastoA,true)}</div>
@@ -635,19 +635,7 @@ function historico(){
 function ajustes(){
   return`<div class="section"><h2>Shared salon data</h2><div class="item"><p class="small" style="margin:0">${nuvemOn()?`This phone is <b>connected to the salon</b>. Everything you add appears on the other connected phones.${SY.ultima?` Last sync ${new Date(SY.ultima).toLocaleTimeString("en-IE",{hour:"2-digit",minute:"2-digit"})}.`:""}`:NUVEM.url?"This phone is not connected yet. Connect it with the salon code to share the stock with the other phones.":"Sharing between phones is being set up."}</p>
   ${NUVEM.url?`<div class="btns"><button type="button" class="${nuvemOn()?"":"primary"}" id="nvAbrir">${nuvemOn()?"Sync details":"Connect this phone"}</button></div>`:""}</div></div>
-  <div class="section"><h2>Shopping list</h2><div class="item"><p class="small" style="margin:0">A one-page PDF with everything below the minimum stock: Colour, Retail, Backwash and Station.</p><div class="btns"><button type="button" class="primary" id="pdfLista">Shopping list PDF</button></div></div></div>
-  <div class="section"><h2>Data backup</h2>
-  <div class="item"><p style="margin:0" class="small">Your data is stored <b>on this device, in this browser</b>. Make a backup now and then, and use it to move the data to another phone or computer.</p>
-  <div class="btns"><button type="button" class="primary" id="exp">Copy backup</button><button type="button" id="baixar">Download file</button></div>${(S.notas||[]).length?'<p class="small muted" style="margin:8px 0 0">Invoice photos are only included in <b>Download file</b>.</p>':""}
-  <textarea id="expTxt" rows="4" readonly hidden aria-label="Backup"></textarea></div>
-  <div class="item"><h3>Restore backup</h3><p class="small muted" style="margin:0">Paste the backup text or choose the file. This replaces the current data.</p>
-  <textarea id="impTxt" rows="3" placeholder="Paste the backup here" aria-label="Paste backup"></textarea>
-  <input type="file" id="impFile" accept=".json,application/json,text/plain" aria-label="Backup file">
-  <div class="btns"><button type="button" id="imp">Restore</button></div><div id="impMsg"></div></div>
-  <div class="item"><h3>Reset stock to zero</h3><p class="small muted" style="margin:0">Keeps the ${S.produtos.length} products, classes, photos and prices. Sets every quantity to zero and deletes the history, so you can start counting from scratch.</p><div class="btns"><button type="button" class="danger" id="zerarEst">Reset stock</button></div><div id="zerarEstCf"></div></div>
-  <div class="item"><h3>Simulation</h3><p class="small muted" style="margin:0">${S.sim?"You are looking at a made-up month.":"Shows the app as if it had been used for a month, with estimated prices. Your data is kept safe."}</p><div class="btns">${S.sim?'<button type="button" class="primary" id="sairSim">Exit simulation</button>':'<button type="button" id="entrarSim">See 1-month simulation</button>'}</div></div>
-  <div class="item"><h3>Start over</h3><p class="small muted" style="margin:0">Goes back to the list of 132 products, with zero quantities, no prices and no history.</p><div class="btns"><button type="button" id="relista">Reload list</button></div><div id="relistaCf"></div></div>
-  <div class="item"><h3>Delete everything</h3><div class="btns"><button type="button" class="danger" id="zerar">Delete all data</button></div><div id="zerarCf"></div></div></div>`;
+  <div class="section"><h2>Shopping list</h2><div class="item"><p class="small" style="margin:0">A one-page PDF with everything below the minimum stock: Colour, Retail, Backwash and Station.</p><div class="btns"><button type="button" class="primary" id="pdfLista">Shopping list PDF</button></div></div></div>`;
 }
 
 /* ---------- eventos da página ---------- */
