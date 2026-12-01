@@ -629,6 +629,7 @@ function historico(){
 function ajustes(){
   return`<div class="section"><h2>Shared salon data</h2><div class="item"><p class="small" style="margin:0">${nuvemOn()?`This phone is <b>connected to the salon</b>. Everything you add appears on the other connected phones.${SY.ultima?` Last sync ${new Date(SY.ultima).toLocaleTimeString("en-IE",{hour:"2-digit",minute:"2-digit"})}.`:""}`:NUVEM.url?"This phone is not connected yet. Connect it with the salon code to share the stock with the other phones.":"Sharing between phones is being set up."}</p>
   ${NUVEM.url?`<div class="btns"><button type="button" class="${nuvemOn()?"":"primary"}" id="nvAbrir">${nuvemOn()?"Sync details":"Connect this phone"}</button></div>`:""}</div></div>
+  <div class="section"><h2>Shopping list</h2><div class="item"><p class="small" style="margin:0">A one-page PDF with everything below the minimum stock: Colour, Retail, Backwash and Station.</p><div class="btns"><button type="button" class="primary" id="pdfLista">Shopping list PDF</button></div></div></div>
   <div class="section"><h2>Data backup</h2>
   <div class="item"><p style="margin:0" class="small">Your data is stored <b>on this device, in this browser</b>. Make a backup now and then, and use it to move the data to another phone or computer.</p>
   <div class="btns"><button type="button" class="primary" id="exp">Copy backup</button><button type="button" id="baixar">Download file</button></div>${(S.notas||[]).length?'<p class="small muted" style="margin:8px 0 0">Invoice photos are only included in <b>Download file</b>.</p>':""}
@@ -662,6 +663,7 @@ function bindPage(){
       confirmBox(box,k==="uso"?"Undo this use?":"Undo this entry? The stock will be corrected.",()=>{
         if(k==="uso"){S.usos=S.usos.filter(u=>u.id!==id)}else{const m=S.movs.find(x=>x.id===id);const p=m&&prod(m.produtoId);if(p)p.qtd+=m.tipo==="entrada"?-m.qtd:m.qtd;S.movs=S.movs.filter(x=>x.id!==id)}
         commit("Entry undone")},"Undo");return}
+    if(t.id==="pdfLista"){pdfCompras();return}
     if(t.id==="baixar"){(async()=>{let fotos={};try{fotos=await fotosTodas()}catch(_){}
         const txt=JSON.stringify(Object.assign({},S,Object.keys(fotos).length?{fotosNotas:fotos}:{}));
         try{const b=new Blob([txt],{type:"application/json"});const l=document.createElement("a");l.href=URL.createObjectURL(b);l.download="backup-stock-"+today()+".json";document.body.appendChild(l);l.click();l.remove();toast(Object.keys(fotos).length?"Backup file saved, with the invoice photos.":"If the download doesn’t start, use “Copy backup”.")}catch(_){toast("Could not save the file")}})();return}
@@ -814,6 +816,34 @@ let ocrW=null,ocrP=null;
 function carregarScript(src){return new Promise((ok,er)=>{const el=document.createElement("script");el.src=src;el.onload=ok;el.onerror=er;document.head.appendChild(el)})}
 let ocrErro="";
 const comTempo=(p,ms,msg)=>Promise.race([p,new Promise((_,er)=>setTimeout(()=>er(new Error(msg)),ms))]);
+/* lista de compras em PDF (botão no Backup) */
+function itensCompra(){const CL=[["Coloração","Colour"],["Revenda","Retail products"],["Tratamentos","Backwash"],["Finalização","Station products"]];const SUB=["Colour Touch","Koleston","Wella"];
+  const limpa=s=>String(s||"").replace(/\(\s+/g,"(").replace(/\s+\)/g,")").replace(/\s+/g," ").trim();
+  const P=S.produtos.filter(p=>(p.estoqueMin||0)>0&&(+p.qtd||0)<p.estoqueMin);let tot=0,np=0;const sec=[];
+  CL.forEach(([c,t])=>{const ps=P.filter(p=>classeDe(p)===c);if(!ps.length)return;const it=p=>{const q=Math.ceil(p.estoqueMin-(+p.qtd||0));tot+=q;np++;return{q,n:limpa(p.nome)}};
+    if(c==="Coloração"){const g=SUB.map(s=>({h:s,l:ps.filter(p=>(SUB.includes(p.categoria)?p.categoria:"Wella")===s).sort((a,b)=>cmp(a.nome,b.nome)).map(it)})).filter(x=>x.l.length);sec.push({t,g})}
+    else sec.push({t,g:[{h:"",l:ps.sort((a,b)=>cmpN(a.categoria||"",b.categoria||"")||cmp(a.nome,b.nome)).map(it)}]})});
+  return{sec,np,tot}}
+async function pdfCompras(){const L=itensCompra();if(!L.np){toast("Nothing is below the minimum. No list to make.");return}
+  toast("Making the PDF…");
+  if(!(window.jspdf&&window.jspdf.jsPDF)){try{await comTempo(carregarScript(new URL("lib/jspdf.umd.min.js",location.href).href),20000,"t")}catch(_){try{await comTempo(carregarScript("https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"),20000,"t")}catch(e){toast("Could not make the PDF. Check the internet and try again.");return}}}
+  const W=595.28,H=841.89,M=40,CW=(W-2*M)/2;const tx=s=>String(s).replace(/[^\x20-\x7E -ÿ–—‘’“”•…€]/g,"");
+  const desenha=(doc,k)=>{let y=M;const f=(sz,st,c)=>{doc.setFont("helvetica",st);doc.setFontSize(sz*k);doc.setTextColor(c||0)};
+    f(20,"bold");y+=20*k;doc.text("SHOPPING LIST",M,y);y+=15*k;f(10,"normal",100);
+    const d=new Date();const dt=[d.getDate(),d.getMonth()+1].map(x=>String(x).padStart(2,"0")).join("/")+"/"+d.getFullYear();
+    doc.text(tx(`Danilo Possato Hair Studio · ${dt} · ${L.np} products, ${L.tot} units`),M,y);y+=8*k;const lh=12.6*k;
+    L.sec.forEach(s=>{y+=20*k;f(13,"bold");doc.text(tx(s.t.toUpperCase()),M,y);y+=4*k;doc.setLineWidth(.8);doc.setDrawColor(0);doc.line(M,y,W-M,y);y+=3*k;
+      s.g.forEach(g=>{if(g.h){y+=14*k;f(10,"bold",85);doc.text(g.h,M,y);y+=1*k}
+        const n=Math.ceil(g.l.length/2);f(10,"normal");
+        g.l.forEach((it,i)=>{const col=i<n?0:1,row=col?i-n:i;const x=M+col*CW,yy=y+(row+1)*lh;f(10,"bold");doc.text(it.q+" ×",x,yy);f(10,"normal");
+          let nm=tx(it.n);const mw=CW-30*k-6;while(nm.length>3&&doc.getTextWidth(nm)>mw)nm=nm.slice(0,-2)+"…";doc.text(nm,x+30*k,yy)});y+=n*lh+2*k})});
+    return y};
+  let k=1,doc;for(let i=0;i<8;i++){doc=new window.jspdf.jsPDF({unit:"pt",format:"a4"});if(desenha(doc,k)<=H-M+10)break;k*=.92}
+  const nome="shopping-list-"+today()+".pdf";const blob=doc.output("blob");
+  try{const file=new File([blob],nome,{type:"application/pdf"});
+    if(matchMedia("(pointer:coarse)").matches&&navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],title:"Shopping list"});return}}catch(e){if(e&&e.name==="AbortError")return}
+  try{const u=URL.createObjectURL(blob);const l=document.createElement("a");l.href=u;l.download=nome;document.body.appendChild(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(u),60000);toast("Shopping list PDF saved")}catch(_){toast("Could not save the PDF")}}
+
 function ocrWorker(prog){if(ocrW)return Promise.resolve(ocrW);if(ocrP)return ocrP;const base=new URL("ocr/",location.href).href;
   const cfgs=[{corePath:base},{corePath:base+"tesseract-core-lstm.wasm.js"},{corePath:base+"tesseract-core-lstm.wasm.js",workerBlobURL:true}];
   ocrP=(async()=>{if(!window.Tesseract)await comTempo(carregarScript(base+"tesseract.min.js"),30000,"reader script timeout").catch(e=>{throw new Error("reader files not found ("+(e&&e.message||"script")+")")});
