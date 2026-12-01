@@ -635,7 +635,7 @@ function historico(){
 function ajustes(){
   return`<div class="section"><h2>Shared salon data</h2><div class="item"><p class="small" style="margin:0">${nuvemOn()?`This phone is <b>connected to the salon</b>. Everything you add appears on the other connected phones.${SY.ultima?` Last sync ${new Date(SY.ultima).toLocaleTimeString("en-IE",{hour:"2-digit",minute:"2-digit"})}.`:""}`:NUVEM.url?"This phone is not connected yet. Connect it with the salon code to share the stock with the other phones.":"Sharing between phones is being set up."}</p>
   ${NUVEM.url?`<div class="btns"><button type="button" class="${nuvemOn()?"":"primary"}" id="nvAbrir">${nuvemOn()?"Sync details":"Connect this phone"}</button></div>`:""}</div></div>
-  <div class="section"><h2>Shopping list</h2><div class="item"><p class="small" style="margin:0">A one-page PDF with everything below the minimum stock: Colour, Retail, Backwash and Station.</p><div class="btns"><button type="button" class="primary" id="pdfLista">Shopping list PDF</button></div></div></div>`;
+  <div class="section"><h2>Shopping list</h2><div class="item"><p class="small" style="margin:0">A one-page PDF with everything below the minimum stock. You choose which types of item go in it.</p><div class="btns"><button type="button" class="primary" id="pdfLista">Shopping list PDF</button></div></div></div>`;
 }
 
 /* ---------- eventos da página ---------- */
@@ -811,14 +811,24 @@ function carregarScript(src){return new Promise((ok,er)=>{const el=document.crea
 let ocrErro="";
 const comTempo=(p,ms,msg)=>Promise.race([p,new Promise((_,er)=>setTimeout(()=>er(new Error(msg)),ms))]);
 /* lista de compras em PDF (botão no Backup) */
-function itensCompra(){const CL=[["Coloração","Colour"],["Revenda","Retail products"],["Tratamentos","Backwash"],["Finalização","Station products"]];const SUB=["Colour Touch","Koleston","Wella"];
+const CL_PDF=["Coloração","Revenda","Tratamentos","Finalização","Copa","Banheiro e higiene","Limpeza"];const CL_PDF_DEF=["Coloração","Revenda","Tratamentos","Finalização"];
+const abaixoMin=()=>S.produtos.filter(p=>(p.estoqueMin||0)>0&&(+p.qtd||0)<p.estoqueMin);
+function itensCompra(sel){const CL=CL_PDF.filter(c=>!sel||sel.includes(c)).map(c=>[c,nomeCls(c)]);const SUB=["Colour Touch","Koleston","Wella"];
   const limpa=s=>String(s||"").replace(/\(\s+/g,"(").replace(/\s+\)/g,")").replace(/\s+/g," ").trim();
-  const P=S.produtos.filter(p=>(p.estoqueMin||0)>0&&(+p.qtd||0)<p.estoqueMin);let tot=0,np=0;const sec=[];
+  const P=abaixoMin();let tot=0,np=0;const sec=[];
   CL.forEach(([c,t])=>{const ps=P.filter(p=>classeDe(p)===c);if(!ps.length)return;const it=p=>{const q=Math.ceil(p.estoqueMin-(+p.qtd||0));tot+=q;np++;return{q,n:limpa(p.nome)}};
     if(c==="Coloração"){const g=SUB.map(s=>({h:s,l:ps.filter(p=>(SUB.includes(p.categoria)?p.categoria:"Wella")===s).sort((a,b)=>cmp(a.nome,b.nome)).map(it)})).filter(x=>x.l.length);sec.push({t,g})}
     else sec.push({t,g:[{h:"",l:ps.sort((a,b)=>cmpN(a.categoria||"",b.categoria||"")||cmp(a.nome,b.nome)).map(it)}]})});
   return{sec,np,tot}}
-async function pdfCompras(){const L=itensCompra();if(!L.np){toast("Nothing is below the minimum. No list to make.");return}
+function pdfCompras(){const P=abaixoMin();if(!P.length){toast("Nothing is below the minimum. No list to make.");return}
+  let sel=CL_PDF_DEF;try{const v=JSON.parse(localStorage.getItem("estoque-pdf-tipos"));if(Array.isArray(v)&&v.length)sel=v}catch(e){}
+  modal("Shopping list PDF",`<p class="small" style="margin-top:0">Tick the types of item to include in the PDF.</p>
+    <div class="list">${CL_PDF.map(c=>{const n=P.filter(p=>classeDe(p)===c).length;return`<label class="lg-keep pdf-tipo" style="flex-direction:row;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--line);color:var(--fg)"><input type="checkbox" value="${esc(c)}" ${sel.includes(c)?"checked":""} ${n?"":"disabled"} style="width:22px;height:22px;min-height:0"><span class="grow">${esc(nomeCls(c))}</span><span class="small muted">${n?n+" to buy":"nothing to buy"}</span></label>`}).join("")}</div>
+    <div class="btns"><button type="button" class="primary" id="pdfGo">Make PDF</button></div><div id="pdfMsg"></div>`,m=>{
+    m.querySelector("#pdfGo").onclick=()=>{const t=[...m.querySelectorAll(".pdf-tipo input:checked")].map(i=>i.value);
+      if(!t.length){m.querySelector("#pdfMsg").innerHTML='<div class="msg err">Tick at least one type.</div>';return}
+      try{localStorage.setItem("estoque-pdf-tipos",JSON.stringify(t))}catch(e){}fecharModal();fazerPdfCompras(t)}})}
+async function fazerPdfCompras(tipos){const L=itensCompra(tipos);if(!L.np){toast("Nothing below the minimum in the chosen types.");return}
   toast("Making the PDF…");
   if(!(window.jspdf&&window.jspdf.jsPDF)){try{await comTempo(carregarScript(new URL("lib/jspdf.umd.min.js",location.href).href),20000,"t")}catch(_){try{await comTempo(carregarScript("https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"),20000,"t")}catch(e){toast("Could not make the PDF. Check the internet and try again.");return}}}
   const W=595.28,H=841.89,M=40,CW=(W-2*M)/2;const tx=s=>String(s).replace(/[^\x20-\x7E -ÿ–—‘’“”•…€]/g,"");
