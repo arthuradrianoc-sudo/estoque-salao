@@ -1057,7 +1057,7 @@ function formNota(x,fotos){VOC=null;const novo=!x;x=x||{};fotos=(Array.isArray(f
   })}
 
 /* ---------- nuvem: o mesmo estoque em todos os celulares (Supabase) ---------- */
-const NUVEM={url:"",key:""};
+const NUVEM={url:"https://awmfrkeeqpdunoxcmdyc.supabase.co",key:"sb_publishable__LDGPEV68iezCQ6YNVBuTQ_nt_XdwMO"};
 const KC="estoque-codigo",KSY="estoque-sync";
 let SY={versao:null,base:null,ultima:0,fotosUp:[],fotosDel:[]};try{Object.assign(SY,JSON.parse(localStorage.getItem(KSY))||{})}catch(e){}
 const salvaSY=()=>{try{localStorage.setItem(KSY,JSON.stringify(SY))}catch(e){}};
@@ -1129,6 +1129,9 @@ window.addEventListener("online",()=>agendarSync(200));
 document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")agendarSync(200)});
 setInterval(()=>{if(document.visibilityState==="visible")agendarSync(0)},20000);
 SYNC_OK=true;setTimeout(()=>agendarSync(300),800);
+/* link do salão: .../#salao=CODIGO abre "Connect this phone" já com o código */
+(function(){const m=/^#salao=([^&]+)/.exec(location.hash||"");if(!m)return;try{history.replaceState(null,"",location.pathname+location.search)}catch(e){}
+  if(nuvemOn())return;setTimeout(()=>{telaNuvem();const i=document.querySelector('#nvF input[name="c"]');if(i)i.value=decodeURIComponent(m[1])},300)})();
 
 render();
 
