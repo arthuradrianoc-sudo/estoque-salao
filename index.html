@@ -250,6 +250,16 @@ body::after{opacity:.9}
 header.top{display:flex;align-items:center;gap:8px}
 header.top .brand{min-width:0}
 @media (max-width:480px){.sync{padding:0;width:34px;height:34px;min-height:34px;justify-content:center;flex:none}.sync span{display:none}.sync i{width:9px;height:9px}}
+
+.nitens{margin-top:12px;padding:12px;border:1px solid var(--line);border-radius:14px}
+.nitens h3{margin:0 0 4px}
+.nit{display:grid;grid-template-columns:auto 64px 1fr;gap:8px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}
+.nit:first-of-type{border-top:0}
+.nit input[type=checkbox]{width:22px;height:22px;min-height:0}
+.nit input.q{min-height:40px;padding:6px 8px;text-align:center}
+.nit select{min-height:40px;padding:6px 8px;font-size:.85rem;width:100%}
+.nit .raw{grid-column:2/-1;font-size:.72rem;color:var(--muted);margin-top:-4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.nit.off select,.nit.off input.q{opacity:.45}
 </style>
 </head><body>
 
@@ -795,9 +805,13 @@ function statusNota(x){if(x.pago)return{k:"ok",t:"Paid"};if(!x.venc)return{k:"",
 /* leitura (OCR) no próprio aparelho, arquivos em ocr/ */
 let ocrW=null,ocrP=null;
 function carregarScript(src){return new Promise((ok,er)=>{const el=document.createElement("script");el.src=src;el.onload=ok;el.onerror=er;document.head.appendChild(el)})}
+let ocrErro="";
+const comTempo=(p,ms,msg)=>Promise.race([p,new Promise((_,er)=>setTimeout(()=>er(new Error(msg)),ms))]);
 function ocrWorker(prog){if(ocrW)return Promise.resolve(ocrW);if(ocrP)return ocrP;const base=new URL("ocr/",location.href).href;
-  ocrP=(window.Tesseract?Promise.resolve():carregarScript(base+"tesseract.min.js")).then(()=>Tesseract.createWorker("eng",1,{workerPath:base+"worker.min.js",corePath:base,langPath:base,workerBlobURL:false,logger:m=>ocrW||!prog||prog(m)}))
-    .then(w=>ocrW=w).catch(e=>{ocrP=null;throw e});return ocrP}
+  const cfgs=[{corePath:base},{corePath:base+"tesseract-core-lstm.wasm.js"},{corePath:base+"tesseract-core-lstm.wasm.js",workerBlobURL:true}];
+  ocrP=(async()=>{if(!window.Tesseract)await comTempo(carregarScript(base+"tesseract.min.js"),30000,"reader script timeout").catch(e=>{throw new Error("reader files not found ("+(e&&e.message||"script")+")")});
+    let last;for(const c of cfgs){try{const w=await comTempo(Tesseract.createWorker("eng",1,Object.assign({workerPath:base+"worker.min.js",langPath:base,workerBlobURL:false,logger:m=>ocrW||!prog||prog(m),errorHandler:e=>{last=e}},c)),120000,"reader start timeout");ocrW=w;return w}
+      catch(e){last=e}}throw last||new Error("reader failed")})().catch(e=>{ocrP=null;ocrErro=String(e&&e.message||e).slice(0,160);throw e});return ocrP}
 async function lerTexto(foto,prog){const w=await ocrWorker(m=>prog&&prog(m));const job=w.recognize(foto);return(await job).data.text}
 const MES={jan:1,feb:2,mar:3,apr:4,may:5,jun:6,jul:7,aug:8,sep:9,oct:10,nov:11,dec:12};
 function datasEm(txt){const out=[];const add=(d,m,y,i)=>{y=+y;if(y<100)y+=2000;d=+d;m=+m;if(!(m>=1&&m<=12&&d>=1&&d<=31&&y>=2015&&y<=2100))return;
@@ -852,6 +866,41 @@ function bindNotas(){document.querySelectorAll("[data-nfoto]").forEach(el=>{FDB.
   const pega=inp=>{const f=inp.files&&inp.files[0];inp.value="";if(!f)return;toast("Preparing photo…");arquivoParaFoto(f).then(foto=>formNota(null,foto)).catch(()=>toast("Could not open this photo"))};
   ci.onchange=()=>pega(ci);gi.onchange=()=>pega(gi)}
 function abrirNota(id){const x=(S.notas||[]).find(n=>n.id===id);if(!x)return;FDB.get(id).then(u=>formNota(x,u||null)).catch(()=>formNota(x,null))}
+
+/* produtos da nota: linhas com quantidade e preço → entrada no estoque */
+const normTxt=t=>(" "+t+" ").toLowerCase().replace(/colou?r\s*touch/g," colourtouch ").replace(/koleston\s*perfect/g," koleston ").replace(/welloxon(\s*perfect)?/g," ox ")
+  .replace(/(\d+)\s*vol\b/g," $1 vol ").replace(/(\d{1,2})\s*\/\s*(\d{0,2})(?!\d)/g," $1/$2 ").replace(/[^a-z0-9\/%+ ]/g," ").replace(/\s+/g," ").trim();
+const TOMr=/(?:^| )(\d{1,2}\/\d{0,2})(?= |$)/;
+function itensNota(txt){const out=[];
+  txt.split(/\r?\n/).forEach(raw=>{const l=raw.replace(/\s+/g," ").trim();if(l.length<6||!/[a-z]{3}/i.test(l))return;
+    if(/\b(sub\s*-?total|total|vat|tax|balance|amount|iban|bic|swift|invoice|date|page|tel|phone|delivery|carriage|discount|due|terms)\b|www\.|@/i.test(l))return;
+    const mm=[...l.matchAll(/(?<![\d\/])(\d{1,4}(?:[.,]\d{3})*[.,]\d{2})(?![\d%])/g)];if(!mm.length)return;
+    const vals=mm.map(m=>valorDe(m[1]));const tot=vals[vals.length-1],unit=vals.length>1?vals[vals.length-2]:0;
+    let desc=l.slice(0,mm[0].index).trim();
+    let q=0;const lead=/^(\d{1,3})\s*(?:x|×|pcs|un|units?)?\s+(?=[a-z])/i.exec(desc);if(lead){q=+lead[1];desc=desc.slice(lead[0].length)}
+    const tail=/\s(\d{1,3})\s*(?:x|×|pcs|un|units?|ea)?$/i.exec(desc);if(tail){const t=+tail[1];const sem=desc.slice(0,tail.index);if(!/\/$/.test(sem)){if(!q)q=t;desc=sem.trim()}}
+    if(unit>0&&tot>0){const r=tot/unit;if(Math.abs(r-Math.round(r))<0.02&&Math.round(r)>=1&&Math.round(r)<=999)q=Math.round(r)}
+    desc=desc.replace(/^[A-Z0-9\-]{5,}\s+(?=[A-Za-z])/,"").replace(/\s{2,}/g," ").trim();
+    if(desc.length<3)return;out.push({desc,q:q||1,unit:unit>0&&q?unit:0})});
+  return out}
+function casarProduto(desc){const d=normTxt(desc);const dt=new Set(d.split(" "));const dTom=(TOMr.exec(" "+d+" ")||[])[1];let best=null,bs=0;
+  S.produtos.forEach(p=>{const pn=normTxt(p.nome);const pt=pn.split(" ").filter(w=>w.length>1||/\d/.test(w));if(!pt.length)return;
+    const pTom=(TOMr.exec(" "+pn+" ")||[])[1];if((pTom||dTom)&&pTom!==dTom)return;
+    const hit=pt.filter(w=>dt.has(w)).length;const sc=hit/pt.length-(pn.includes("(")?0.01:0);if(sc>bs){bs=sc;best=p}});
+  return bs>=0.6?best:null}
+function htmlItens(its){if(!its.length)return'<p class="small muted" style="margin:0">No product lines were found on the photo.</p>';
+  const ops=[...S.produtos].sort((a,b)=>cmp(a.nome,b.nome));
+  return`<p class="small muted" style="margin:0 0 4px">Ticked lines are added to stock when you save. Check the quantity and the product.</p>`+its.map((it,i)=>{const p=casarProduto(it.desc);
+    return`<div class="nit${p?"":" off"}" data-i="${i}"><input type="checkbox" aria-label="Add this line" ${p?"checked":""}><input class="q num" inputmode="numeric" value="${it.q}" aria-label="Quantity">
+    <select aria-label="Product"><option value="">Not in my list</option>${ops.map(o=>`<option value="${o.id}"${p&&p.id===o.id?" selected":""}>${esc(o.nome)}</option>`).join("")}</select>
+    <div class="raw">${esc(it.desc)}${it.unit?` · ${brl(it.unit)} each`:""}</div></div>`}).join("")}
+function bindItens(box){box.querySelectorAll(".nit").forEach(r=>{const cb=r.querySelector("input[type=checkbox]"),sel=r.querySelector("select");
+  const up=()=>r.classList.toggle("off",!cb.checked||!sel.value);cb.onchange=up;sel.onchange=()=>{if(sel.value)cb.checked=true;up()}})}
+function lancarItens(box,its,y){if(!box)return 0;let n=0;const obs=("Invoice "+(y.fornecedor||"")+(y.numero?" "+y.numero:"")).trim();
+  box.querySelectorAll(".nit").forEach(r=>{const it=its[+r.dataset.i];const p=prod(r.querySelector("select").value);const q=Math.round(valorDe(r.querySelector("input.q").value||"0"));
+    if(!r.querySelector("input[type=checkbox]").checked||!p||!(q>0))return;const mv={id:uid(),produtoId:p.id,tipo:"entrada",qtd:q,data:today(),hora:agora(),ts:Date.now(),obs,nota:y.id};
+    if(it&&it.unit>0){mv.custoUnit=it.unit;p.custoUnit=it.unit}p.qtd=(p.qtd||0)+q;S.movs.push(mv);n++});
+  if(n){y.estoqueEm=today();y.itensLancados=n}return n}
 function formNota(x,foto){const novo=!x;x=x||{};const forn=[...new Set((S.notas||[]).map(n=>n.fornecedor).filter(Boolean))].sort();
   modal(novo?"New invoice":"Invoice",`${foto?`<div class="nfoto" id="nfFoto"><img src="${foto}" alt="Invoice photo"></div><p class="small muted" style="margin:6px 0 0">Tap the photo to zoom.</p>`:`<p class="small muted">No photo on this device.</p>`}
    ${novo?`<div class="nread" id="nfRead"><span class="small" id="nfReadT">Reading the invoice…</span><span class="bar"><i id="nfBar"></i></span></div>`:""}
@@ -863,14 +912,17 @@ function formNota(x,foto){const novo=!x;x=x||{};const forn=[...new Set((S.notas|
    <label>Invoice no.<input name="numero" value="${esc(x.numero||"")}"></label>
    <label class="full">Notes<input name="obs" value="${esc(x.obs||"")}"></label>
    <label class="full" style="flex-direction:row;align-items:center;gap:8px;display:flex"><input type="checkbox" name="pago" ${x.pago?"checked":""} style="width:auto;min-height:0"> Paid${x.pago&&x.pagoEm?` on ${fdate(x.pagoEm)}`:""}</label>
+   <div class="full nitens" id="nfItensW"${novo?' hidden':''}><h3>Products on this invoice</h3>${!novo&&x.estoqueEm?`<p class="small muted" style="margin:0">${x.itensLancados||0} product(s) added to stock on ${fdate(x.estoqueEm)}.</p>`:!novo&&foto?`<p class="small muted" style="margin:0 0 8px">Read the products on the photo and add them to stock.</p><button type="button" id="nfLerItens">Read products from photo</button>`:!novo?'<p class="small muted" style="margin:0">No photo on this device.</p>':''}<div id="nfItens"></div></div>
    <div class="btns full"><button type="submit" class="primary">Save</button>${!novo&&!x.pago?'<button type="button" id="nfPagar">Mark as paid</button>':""}${foto?'<button type="button" id="nfBaixar">Save photo</button>':""}${!novo?'<button type="button" class="danger" id="nfDel">Delete</button>':""}</div><div class="full" id="nfCf"></div></form>`,m=>{
-   const F=m.querySelector("#nfForm"),fv=m.querySelector("#nfFoto");let lido={};
+   const F=m.querySelector("#nfForm"),fv=m.querySelector("#nfFoto");let lido={},its=[];const IB=m.querySelector("#nfItens");
+   const mostrar=t=>{its=itensNota(t);m.querySelector("#nfItensW").hidden=false;IB.innerHTML=htmlItens(its);bindItens(IB)};
+   const li=m.querySelector("#nfLerItens");if(li)li.onclick=()=>{li.disabled=true;li.textContent="Reading the photo…";lerTexto(foto).then(t=>{li.remove();mostrar(t)}).catch(()=>{li.disabled=false;li.textContent="Read products from photo";toast("Could not read the photo right now")})};
    if(fv)fv.onclick=()=>fv.classList.toggle("zoom");
    const salvar=pagar=>{const o=Object.fromEntries(new FormData(F));const v=valorDe(o.valor||"");
      const y=Object.assign(novo?{id:uid(),criado:today()}:x,{fornecedor:(o.fornecedor||"").trim(),valor:isFinite(v)?v:0,venc:o.venc||"",emitida:o.emitida||"",numero:(o.numero||"").trim(),obs:(o.obs||"").trim()});
      if(o.venc!==(lido.venc||x.venc))delete y.termos;else if(lido.termos!=null)y.termos=lido.termos;
      const pg=pagar||!!o.pago;if(pg&&!y.pago)y.pagoEm=today();if(!pg)delete y.pagoEm;y.pago=pg;
-     const fim=()=>{if(novo)S.notas.push(y);commit(pagar?"Invoice marked as paid":"Invoice saved")};
+     const fim=()=>{const nl=y.estoqueEm&&!novo&&x.estoqueEm?0:lancarItens(IB,its,y);if(novo)S.notas.push(y);commit(nl?`Invoice saved · ${nl} product(s) added to stock`:pagar?"Invoice marked as paid":"Invoice saved")};
      if(novo&&foto)FDB.put(y.id,foto).then(()=>reduzir(foto,160,.7)).then(t=>FDB.put(y.id+":t",t)).then(()=>{fim();agendarSync()},()=>{toast("Could not save the photo on this device");fim()});else fim()};
    F.onsubmit=e=>{e.preventDefault();salvar(false)};
    const pb=m.querySelector("#nfPagar");if(pb)pb.onclick=()=>salvar(true);
@@ -880,9 +932,10 @@ function formNota(x,foto){const novo=!x;x=x||{};const forn=[...new Set((S.notas|
      lerTexto(foto,p=>{if(!B.isConnected)return;if(p.status==="recognizing text"){T.textContent="Reading the invoice…";B.style.width=Math.round(p.progress*100)+"%"}else{T.textContent="Preparing the reader…";B.style.width="4%"}}).then(txt=>{
        if(!F.isConnected)return;lido=analisarNota(txt);const set=(k,v)=>{const el=F.elements[k];if(el&&!el.value&&v!=null&&v!==""){el.value=v;el.classList.add("ngot")}};
        set("fornecedor",lido.fornecedor);set("valor",lido.valor?lido.valor.toFixed(2).replace(".",","):"");set("venc",lido.venc);set("emitida",lido.emitida);set("numero",lido.numero);
-       if(lido.termos!=null)m.querySelector("#nfVh").textContent=lido.termos?`From ${lido.termos}-day terms`:"Due on receipt";
+       mostrar(txt);if(lido.termos!=null)m.querySelector("#nfVh").textContent=lido.termos?`From ${lido.termos}-day terms`:"Due on receipt";
        const ach=["fornecedor","valor","venc"].filter(k=>lido[k]).length;R.innerHTML=`<span class="small">${lido.venc?"Read from the photo. Check the highlighted fields before saving.":ach?"Read from the photo, but no due date was found. Type it in.":"Could not read this photo clearly. Type the details in."}</span>`})
-     .catch(()=>{if(R.isConnected)R.innerHTML='<span class="small">Automatic reading is not available right now. Type the details in.</span>'})}
+     .catch(e=>{if(!R.isConnected)return;const det=ocrErro||String(e&&e.message||e).slice(0,160);R.innerHTML=`<span class="small">Could not read the photo. Type the details in, or try again.<br><span class="muted">Detail: ${esc(det)}</span></span><button type="button" class="small" id="nfRetry">Try again</button>`;
+       R.querySelector("#nfRetry").onclick=()=>{fecharModal();setTimeout(()=>formNota(null,foto),350)}})}
   })}
 
 /* ---------- nuvem: o mesmo estoque em todos os celulares (Supabase) ---------- */
