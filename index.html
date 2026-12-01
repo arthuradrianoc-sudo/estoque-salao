@@ -266,6 +266,12 @@ header.top .brand{min-width:0}
 .nfotos.multi .nfoto{flex:0 0 82%;scroll-snap-align:start;max-height:40vh}
 .nfoto{position:relative}
 .npg{position:absolute;top:8px;left:8px;background:rgba(0,0,0,.7);color:#fff;font-size:.62rem;font-weight:600;letter-spacing:.06em;text-transform:uppercase;padding:3px 8px;border-radius:99px}
+.login{position:fixed;inset:0;z-index:60;background:var(--bg);display:flex;align-items:center;justify-content:center;padding:24px 16px;overflow:auto}
+.login-box{width:100%;max-width:360px;display:flex;flex-direction:column;gap:12px;text-align:center}
+.login-box .logo{margin:0 auto 4px;width:64px;height:64px}.login-box .logo img{width:100%;height:100%}
+.login-box label{text-align:left}.login-box .lg-keep{flex-direction:row;align-items:center;gap:10px;color:var(--fg)}
+.login-box .lg-keep input{width:22px;height:22px;min-height:0}
+body.trancado #app,body.trancado .tabs{visibility:hidden}
 </style>
 </head><body>
 
@@ -1061,7 +1067,11 @@ const NUVEM={url:"https://awmfrkeeqpdunoxcmdyc.supabase.co",key:"sb_publishable_
 const KC="estoque-codigo",KSY="estoque-sync";
 let SY={versao:null,base:null,ultima:0,fotosUp:[],fotosDel:[]};try{Object.assign(SY,JSON.parse(localStorage.getItem(KSY))||{})}catch(e){}
 const salvaSY=()=>{try{localStorage.setItem(KSY,JSON.stringify(SY))}catch(e){}};
-const codigo=()=>{try{return localStorage.getItem(KC)||""}catch(e){return""}};
+const KU="estoque-usuario";
+const codigo=()=>{try{return localStorage.getItem(KC)||sessionStorage.getItem(KC)||""}catch(e){return""}};
+const usuarioAtual=()=>{try{return localStorage.getItem(KU)||sessionStorage.getItem(KU)||""}catch(e){return""}};
+function guardaLogin(t,u,manter){try{[localStorage,sessionStorage].forEach(x=>{x.removeItem(KC);x.removeItem(KU)});const st=manter?localStorage:sessionStorage;st.setItem(KC,t);st.setItem(KU,u)}catch(e){}}
+function limpaLogin(){try{[localStorage,sessionStorage].forEach(x=>{x.removeItem(KC);x.removeItem(KU)})}catch(e){}SY={versao:null,base:null,ultima:0,fotosUp:[],fotosDel:[]};salvaSY()}
 const nuvemOn=()=>!!(NUVEM.url&&NUVEM.key&&codigo()&&SY.versao!=null);
 let syncEst="",syncMsg="";
 function syncBtn(){if(!NUVEM.url)return"";const on=nuvemOn();const k=!on?"":syncEst||"ok";
@@ -1094,7 +1104,7 @@ async function sincronizar(){if(!nuvemOn()||S.sim)return;if(syncRun){syncDe=true
       const g=await rpc("estado_get",{c});if($("#modal-root").innerHTML)break;if(J(S)!==snap){syncDe=true;break}
       S=Object.assign(blank(),g.dados||{});SY.versao=g.versao;SY.base=J(g.dados||{});try{localStorage.setItem(KEY,J(S))}catch(e){}aplicarRemoto();break}
     SY.ultima=Date.now();salvaSY();await sincFotos(c);setSync("ok")}
-  catch(e){salvaSY();if(e.status===401||e.status===403||/codigo invalido/.test(e.body||"")){setSync("bad","The salon code is no longer valid on this phone.")}else setSync(e.off||!navigator.onLine?"wait":"bad",e.off||!navigator.onLine?"No internet. Changes are kept on this phone and sent when it is back online.":"Could not reach the salon data. It will try again.")}
+  catch(e){salvaSY();if(e.status===401||e.status===403||/codigo invalido/.test(e.body||"")){limpaLogin();setSync("");telaLogin("You were signed out. Please sign in again.")}else setSync(e.off||!navigator.onLine?"wait":"bad",e.off||!navigator.onLine?"No internet. Changes are kept on this phone and sent when it is back online.":"Could not reach the salon data. It will try again.")}
   finally{syncRun=false;if(syncDe){syncDe=false;agendarSync(400)}}}
 function aplicarRemoto(){if($("#modal-root").innerHTML)return;render()}
 async function sincFotos(c){const ids=(S.notas||[]).flatMap(chavesNota);
@@ -1105,33 +1115,56 @@ async function sincFotos(c){const ids=(S.notas||[]).flatMap(chavesNota);
     const d=await rpc("foto_get",{c,fid:id});if(d){await FDB.put(id,d);if(!id.includes(":p"))await FDB.put(id+":t",await reduzir(d,160,.7));SY.fotosUp.push(id);salvaSY();
       document.querySelectorAll(`[data-nfoto="${id}"]`).forEach(el=>FDB.get(id+":t").then(t=>{if(t)el.style.backgroundImage=`url(${t})`}))}}}
 function fotoApagarNuvem(id){if(!NUVEM.url)return;SY.fotosUp=SY.fotosUp.filter(x=>x!==id);if(!SY.fotosDel.includes(id))SY.fotosDel.push(id);salvaSY();agendarSync()}
-function telaNuvem(){if(!NUVEM.url)return;const on=nuvemOn();
-  modal(on?"Shared salon data":"Connect this phone",on?`<p class="small" style="margin-top:0">${syncMsg?esc(syncMsg):"This phone shares the stock, history and invoices with the other phones connected to the salon. Changes are sent in a few seconds. Without internet they wait on this phone and go out when it is back online."}</p>
-    <p class="small muted">${SY.ultima?"Last sync: "+new Date(SY.ultima).toLocaleString("en-IE",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"}):"Not synced yet."}</p>
-    <div class="btns"><button type="button" class="primary" id="nvJa">Sync now</button><button type="button" id="nvSair">Disconnect this phone</button></div><div id="nvCf"></div>`
-   :`<p class="small" style="margin-top:0">Type the salon code to see the same stock on every phone. You only do this once on each phone.</p>
-    <form id="nvF"><label>Salon code<input name="c" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="possato-…" required></label>
-    <div class="btns"><button type="submit" class="primary">Connect</button></div><div id="nvMsg"></div></form>`,m=>{
-   const ja=m.querySelector("#nvJa");if(ja)ja.onclick=()=>{fecharModal();sincronizar()};
-   const sa=m.querySelector("#nvSair");if(sa)sa.onclick=()=>confirmBox(m.querySelector("#nvCf"),"Stop sharing on this phone? The data stays on this phone, but changes will no longer reach the others.",()=>{try{localStorage.removeItem(KC)}catch(e){}SY={versao:null,base:null,ultima:0,fotosUp:[],fotosDel:[]};salvaSY();setSync("");commit("This phone is no longer shared")},"Disconnect");
-   const F=m.querySelector("#nvF");if(F)F.onsubmit=async e=>{e.preventDefault();const c=F.c.value.trim().toLowerCase();const msg=m.querySelector("#nvMsg");const bt=F.querySelector("button");bt.disabled=true;msg.innerHTML='<p class="small muted">Connecting…</p>';
-     try{const g=await rpc("estado_get",{c});const temNuvem=g&&g.dados&&Array.isArray(g.dados.produtos)&&g.dados.produtos.length;
-       const fim=()=>{try{localStorage.setItem(KC,c)}catch(_){}salvaSY();setSync("ok");commit("Connected to the salon");sincronizar()};
-       if(!temNuvem){SY={versao:g.versao,base:null,ultima:0,fotosUp:[],fotosDel:[]};fim();return}
-       const local=S.produtos.length&&(S.movs.length||S.usos.length||(S.notas||[]).length);
-       const usar=()=>{S=Object.assign(blank(),g.dados);SY={versao:g.versao,base:J(g.dados),ultima:0,fotosUp:[],fotosDel:[]};try{localStorage.setItem(KEY,J(S))}catch(_){}fim()};
-       if(!local)return usar();
-       msg.innerHTML=`<div class="msg">The salon already has ${g.dados.produtos.length} products in the cloud. This phone will show the salon data, and what was only on this phone is replaced. Make a backup first if you need it.</div><div class="btns"><button type="button" class="primary" id="nvUsar">Use the salon data</button></div>`;
-       msg.querySelector("#nvUsar").onclick=usar;bt.disabled=false}
-     catch(err){bt.disabled=false;msg.innerHTML=`<div class="msg err">${err.status&&/codigo invalido|28000/.test(err.body||"")?"This code is not right. Check it and try again.":navigator.onLine?"Could not reach the salon data. Try again in a moment.":"No internet. Connect and try again."}</div>`}}
+async function conectarDados(msg,depois){
+  const c=codigo();const g=await rpc("estado_get",{c});const temNuvem=g&&g.dados&&Array.isArray(g.dados.produtos)&&g.dados.produtos.length;
+  const fim=()=>{salvaSY();setSync("ok");depois();render();sincronizar()};
+  if(!temNuvem){SY={versao:g.versao,base:null,ultima:0,fotosUp:[],fotosDel:[]};return fim()}
+  const usar=()=>{S=Object.assign(blank(),g.dados);SY={versao:g.versao,base:J(g.dados),ultima:0,fotosUp:[],fotosDel:[]};try{localStorage.setItem(KEY,J(S))}catch(_){}fim()};
+  const local=S.produtos.length&&(S.movs.length||S.usos.length||(S.notas||[]).length);
+  if(!local||J(S)===J(Object.assign(blank(),g.dados)))return usar();
+  msg.innerHTML=`<div class="msg">The salon already has ${g.dados.produtos.length} products saved online. Which stock should this phone use?</div>
+    <div class="btns"><button type="button" class="primary" id="nvUsar">Use the salon data</button><button type="button" id="nvMeu">Keep this phone's data</button></div>
+    <p class="small muted">“Keep this phone's data” replaces the salon data on every phone with what is on this phone.</p>`;
+  msg.querySelector("#nvUsar").onclick=usar;
+  msg.querySelector("#nvMeu").onclick=async()=>{msg.innerHTML='<p class="small muted">Sending…</p>';try{const r=await rpc("estado_set",{c,base:g.versao,d:S});SY={versao:r.versao,base:J(S),ultima:0,fotosUp:[],fotosDel:[]};fim()}catch(e){msg.innerHTML='<div class="msg err">Could not send the data. Try again.</div>'}}}
+function telaLogin(aviso){if(!NUVEM.url||$("#login"))return;
+  const el=document.createElement("div");el.id="login";el.className="login";
+  el.innerHTML=`<form class="login-box" id="lgF" autocomplete="on"><div class="logo"><img src="${LOGO}" alt="dP"></div><h1 class="marca">Danilo Possato</h1><div class="small muted studio">Hair Studio · Stock</div>
+    ${aviso?`<div class="msg">${esc(aviso)}</div>`:""}
+    <label>Username<input name="u" autocomplete="username" autocapitalize="none" spellcheck="false" required></label>
+    <label>Password<input name="p" type="password" autocomplete="current-password" required></label>
+    <label class="lg-keep"><input type="checkbox" name="k" checked> Keep me signed in</label>
+    <button type="submit" class="primary">Sign in</button><div id="lgMsg"></div></form>`;
+  document.body.appendChild(el);document.body.classList.add("trancado");
+  const F=el.querySelector("#lgF"),msg=el.querySelector("#lgMsg"),bt=F.querySelector("button[type=submit]");
+  F.onsubmit=async e=>{e.preventDefault();bt.disabled=true;msg.innerHTML='<p class="small muted">Signing in…</p>';
+    try{const r=await rpc("entrar",{u:F.u.value.trim().toLowerCase(),p:F.p.value});guardaLogin(r.token,r.usuario,F.k.checked);
+      await conectarDados(msg,()=>{el.remove();document.body.classList.remove("trancado");toast("Signed in as "+r.usuario)})}
+    catch(err){bt.disabled=false;msg.innerHTML=`<div class="msg err">${/login invalido|28000/.test(err.body||"")?"Wrong username or password.":navigator.onLine?"Could not reach the salon data. Try again in a moment.":"No internet. Connect to sign in."}</div>`}}}
+function telaNuvem(){if(!NUVEM.url)return;if(!nuvemOn())return telaLogin();const eu=usuarioAtual();
+  modal("Shared salon data",`<p class="small" style="margin-top:0">${syncMsg?esc(syncMsg):"This phone shares the stock, history and invoices with the other phones signed in to the salon. Changes are sent in a few seconds. Without internet they wait on this phone and go out when it is back online."}</p>
+    <p class="small muted">${eu?"Signed in as <b>"+esc(eu)+"</b>. ":""}${SY.ultima?"Last sync: "+new Date(SY.ultima).toLocaleString("en-IE",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"}):"Not synced yet."}</p>
+    <div class="btns"><button type="button" class="primary" id="nvJa">Sync now</button><button type="button" id="nvUs">Users and passwords</button><button type="button" id="nvSair">Sign out</button></div><div id="nvCf"></div>`,m=>{
+   m.querySelector("#nvJa").onclick=()=>{fecharModal();sincronizar()};
+   m.querySelector("#nvUs").onclick=telaUsuarios;
+   m.querySelector("#nvSair").onclick=()=>confirmBox(m.querySelector("#nvCf"),"Sign out on this phone? You will need the username and password to open the app again.",async()=>{const c=codigo();try{await rpc("sair",{c})}catch(e){}limpaLogin();setSync("");fecharModal();telaLogin()},"Sign out");
   })}
+async function telaUsuarios(){const c=codigo();let lista=[];try{lista=await rpc("usuarios_list",{c})||[]}catch(e){toast("Could not load the users");return}const eu=usuarioAtual();
+  modal("Users and passwords",`<p class="small" style="margin-top:0">Everyone with a username here can open the app and change the stock.</p>
+    <div class="lista">${lista.map(x=>`<div class="row" style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--line)"><span><b>${esc(x.usuario)}</b>${x.usuario===eu?' <span class="small muted">(you)</span>':""}</span>${x.usuario!==eu&&lista.length>1?`<button type="button" class="small" data-del="${esc(x.usuario)}">Remove</button>`:""}</div>`).join("")}</div><div id="usCf"></div>
+    <form id="usF" style="margin-top:14px"><h3 style="margin:0 0 6px">Add a user or change a password</h3>
+    <label>Username<input name="u" autocapitalize="none" spellcheck="false" autocomplete="off" required value="${esc(eu)}"></label>
+    <label>New password (at least 6 characters)<input name="p" type="password" autocomplete="new-password" minlength="6" required></label>
+    <div class="btns"><button type="submit" class="primary">Save</button></div><div id="usMsg"></div></form>`,m=>{
+   m.querySelectorAll("[data-del]").forEach(b=>b.onclick=()=>confirmBox(m.querySelector("#usCf"),`Remove ${b.dataset.del}? They will be signed out on every phone.`,async()=>{try{await rpc("usuario_del",{c,u:b.dataset.del});telaUsuarios();toast("User removed")}catch(e){toast("Could not remove the user")}},"Remove"));
+   const F=m.querySelector("#usF");F.onsubmit=async e=>{e.preventDefault();const u=F.u.value.trim().toLowerCase();
+     try{await rpc("usuario_set",{c,u,p:F.p.value});telaUsuarios();toast(lista.some(x=>x.usuario===u)?"Password changed for "+u:"User "+u+" added")}
+     catch(err){m.querySelector("#usMsg").innerHTML='<div class="msg err">Could not save. Use a password with at least 6 characters.</div>'}}})}
 window.addEventListener("online",()=>agendarSync(200));
 document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")agendarSync(200)});
 setInterval(()=>{if(document.visibilityState==="visible")agendarSync(0)},20000);
 SYNC_OK=true;setTimeout(()=>agendarSync(300),800);
-/* link do salão: .../#salao=CODIGO abre "Connect this phone" já com o código */
-(function(){const m=/^#salao=([^&]+)/.exec(location.hash||"");if(!m)return;try{history.replaceState(null,"",location.pathname+location.search)}catch(e){}
-  if(nuvemOn())return;setTimeout(()=>{telaNuvem();const i=document.querySelector('#nvF input[name="c"]');if(i)i.value=decodeURIComponent(m[1])},300)})();
+if(NUVEM.url&&!nuvemOn())telaLogin();
 
 render();
 
