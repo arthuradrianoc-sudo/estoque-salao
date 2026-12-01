@@ -812,7 +812,43 @@ function ocrWorker(prog){if(ocrW)return Promise.resolve(ocrW);if(ocrP)return ocr
   ocrP=(async()=>{if(!window.Tesseract)await comTempo(carregarScript(base+"tesseract.min.js"),30000,"reader script timeout").catch(e=>{throw new Error("reader files not found ("+(e&&e.message||"script")+")")});
     let last;for(const c of cfgs){try{const w=await comTempo(Tesseract.createWorker("eng",1,Object.assign({workerPath:base+"worker.min.js",langPath:base,workerBlobURL:false,logger:m=>ocrW||!prog||prog(m),errorHandler:e=>{last=e}},c)),120000,"reader start timeout");ocrW=w;return w}
       catch(e){last=e}}throw last||new Error("reader failed")})().catch(e=>{ocrP=null;ocrErro=String(e&&e.message||e).slice(0,160);throw e});return ocrP}
-async function lerTexto(foto,prog){const w=await ocrWorker(m=>prog&&prog(m));const job=w.recognize(foto);return(await job).data.text}
+let OCRW=[];
+/* prepara a imagem: aumenta, binariza (limiar adaptativo) e apaga as linhas das tabelas */
+function prepararOCR(src,modo){return new Promise(ok=>{const im=new Image();im.onload=()=>{try{
+  let W=im.naturalWidth,H=im.naturalHeight;const k=Math.min(2,3400/Math.max(W,H));W=Math.round(W*k);H=Math.round(H*k);
+  const c=document.createElement("canvas");c.width=W;c.height=H;const g=c.getContext("2d");g.fillStyle="#fff";g.fillRect(0,0,W,H);g.drawImage(im,0,0,W,H);
+  const id=g.getImageData(0,0,W,H),px=id.data,N=W*H,lum=new Uint8Array(N);for(let i=0;i<N;i++)lum[i]=(px[i*4]*299+px[i*4+1]*587+px[i*4+2]*114)/1000;
+  const I=new Float64Array((W+1)*(H+1));for(let y=0;y<H;y++){let r=0;for(let x=0;x<W;x++){r+=lum[y*W+x];I[(y+1)*(W+1)+x+1]=I[y*(W+1)+x+1]+r}}
+  let claros=0;for(let i=0;i<N;i+=7)if(lum[i]>235)claros++;const limpo=claros*7/N>0.55;
+  const S2=Math.max(8,Math.round(W/16)),dk=new Uint8Array(N);
+  if(limpo){for(let i=0;i<N;i++)dk[i]=lum[i]<170?1:0}else for(let y=0;y<H;y++){const y0=Math.max(0,y-S2),y1=Math.min(H,y+S2+1);for(let x=0;x<W;x++){const x0=Math.max(0,x-S2),x1=Math.min(W,x+S2+1);
+    const sum=I[y1*(W+1)+x1]-I[y0*(W+1)+x1]-I[y1*(W+1)+x0]+I[y0*(W+1)+x0];const m=sum/((x1-x0)*(y1-y0));const v=lum[y*W+x];dk[y*W+x]=(v<m*0.85&&v<200)?1:0}}
+  const L=Math.max(40,Math.round(W*0.027)),rm=new Uint8Array(N);
+  const T=6,fino=(a,b,f)=>{let n=0,c=0;for(let j=a;j<b;j+=3){c++;if(f(j))n++}return n<c*.5};
+  for(let y=0;y<H;y++){let x=0;while(x<W){if(dk[y*W+x]){let e=x;while(e<W&&dk[y*W+e])e++;
+    if(e-x>=L){const u=Math.max(0,y-T),d=Math.min(H-1,y+T);if(modo==="ou"?(fino(x,e,j=>dk[u*W+j])||fino(x,e,j=>dk[d*W+j])):(fino(x,e,j=>dk[u*W+j])&&fino(x,e,j=>dk[d*W+j])))for(let j=x;j<e;j++)rm[y*W+j]=1}x=e}else x++}}
+  for(let x=0;x<W;x++){let y=0;while(y<H){if(dk[y*W+x]){let e=y;while(e<H&&dk[e*W+x])e++;
+    if(e-y>=L){const l=Math.max(0,x-T),r=Math.min(W-1,x+T);if(modo==="ou"?(fino(y,e,j=>dk[j*W+l])||fino(y,e,j=>dk[j*W+r])):(fino(y,e,j=>dk[j*W+l])&&fino(y,e,j=>dk[j*W+r])))for(let j=y;j<e;j++)rm[j*W+x]=1}y=e}else y++}}
+  for(let i=0;i<N;i++){const v=dk[i]&&!rm[i]?0:255;px[i*4]=px[i*4+1]=px[i*4+2]=v;px[i*4+3]=255}g.putImageData(id,0,0);ok(c.toDataURL("image/png"))}catch(e){ok(src)}};im.onerror=()=>ok(src);im.src=src})}
+async function lerNota(foto,prog){const w=await ocrWorker(m=>prog&&prog(m));
+  const run=async modo=>{const img=modo==="orig"?foto:await prepararOCR(foto,modo);const r=await w.recognize(img,{},{text:true,blocks:true});const d=r.data;
+    OCRW=(d.words||[]).map(x=>({t:x.text,b:x.bbox}));const txt=d.text||"";window.__ocr={img,txt};return{txt,lido:analisarNota(txt),its:itensNota(txt)}};
+  const a=await run("e");const F=["fornecedor","valor","venc","emitida","numero"];
+  const falta=()=>F.some(k=>!a.lido[k])||a.its.length<2;
+  for(const modo of[a.txt.replace(/\s/g,"").length<60?"orig":"ou","orig"]){if(!falta())break;const b=await run(modo);
+    F.forEach(k=>{if(!a.lido[k]&&b.lido[k]){a.lido[k]=b.lido[k];if(k==="venc"&&b.lido.termos!=null)a.lido.termos=b.lido.termos}});
+    const chave=i=>i.q+"|"+Math.round((i.cost||i.unit)*100);const tem=new Set(a.its.map(chave));b.its.forEach(i=>{if(!tem.has(chave(i))){a.its.push(i);tem.add(chave(i))}})}
+  return a}
+async function lerTexto(foto,prog){return(await lerNota(foto,prog)).txt}
+/* valor logo abaixo (ou à direita) de um rótulo, pelas posições das palavras */
+function abaixoDe(rotulos,ok){const W=OCRW;if(!W.length)return null;const lw=W.map(w=>w.t.toLowerCase().replace(/[^a-z#%]/g,""));
+  for(const rot of rotulos){const p=rot.split(" ");for(let i=0;i+p.length<=W.length;i++){if(!p.every((x,j)=>lw[i+j]===x))continue;
+    const b={x0:W[i].b.x0,x1:W[i+p.length-1].b.x1,y0:W[i].b.y0,y1:Math.max(...W.slice(i,i+p.length).map(w=>w.b.y1))};const h=Math.max(8,b.y1-b.y0);
+    const dir=W.filter((w,j)=>j>=i+p.length&&Math.abs((w.b.y0+w.b.y1)/2-(b.y0+b.y1)/2)<h*.6&&w.b.x0>b.x1&&w.b.x0-b.x1<h*12).sort((a,c)=>a.b.x0-c.b.x0).map(w=>w.t.replace(/^[:#]+/,"")).filter(Boolean);
+    for(let n=1;n<=Math.min(3,dir.length);n++){const v=ok(dir.slice(0,n).join(" "));if(v!=null)return v}
+    const cx0=b.x0-h*2,cx1=b.x1+h*2;const bx=W.filter(w=>w.b.y0>b.y1-2&&w.b.y0<b.y1+h*3.2&&w.b.x1>cx0&&w.b.x0<cx1).sort((a,c)=>a.b.y0-c.b.y0||a.b.x0-c.b.x0);
+    if(bx.length){const y=bx[0].b.y0;const ln=bx.filter(w=>Math.abs(w.b.y0-y)<h*.7).map(w=>w.t);for(let n=ln.length;n>=1;n--){const v=ok(ln.slice(0,n).join(" "));if(v!=null)return v}for(const t of ln){const v=ok(t);if(v!=null)return v}}}}
+  return null}
 const MES={jan:1,feb:2,mar:3,apr:4,may:5,jun:6,jul:7,aug:8,sep:9,oct:10,nov:11,dec:12};
 function datasEm(txt){const out=[];const add=(d,m,y,i)=>{y=+y;if(y<100)y+=2000;d=+d;m=+m;if(!(m>=1&&m<=12&&d>=1&&d<=31&&y>=2015&&y<=2100))return;
     const x=new Date(y,m-1,d);if(x.getMonth()!==m-1)return;out.push({iso:`${y}-${String(m).padStart(2,"0")}-${String(d).padStart(2,"0")}`,i})};let r;
@@ -821,9 +857,15 @@ function datasEm(txt){const out=[];const add=(d,m,y,i)=>{y=+y;if(y<100)y+=2000;d
   const re3=/\b([A-Za-z]{3,9})\.?\s+(\d{1,2})(?:st|nd|rd|th)?,?\s+(\d{4})\b/g;while(r=re3.exec(txt)){const m=MES[r[1].slice(0,3).toLowerCase()];if(m)add(r[2],m,r[3],r.index)}
   const re4=/\b(20\d{2})-(\d{2})-(\d{2})\b/g;while(r=re4.exec(txt))add(r[3],r[2],r[1],r.index);
   return out.sort((a,b)=>a.i-b.i)}
-function valorDe(t){t=t.replace(/\s/g,"");const a=t.lastIndexOf("."),b=t.lastIndexOf(",");let v;
+function valorDe(t){t=t.replace(/\s/g,"").replace(/^[€$£]|eur/gi,"");if(/^\d{1,3}(\.\d{3})+\.\d{2}$/.test(t))t=t.replace(/\.(?=\d{3}\.)/g,"");else if(/^\d{1,3}(,\d{3})+,\d{2}$/.test(t))t=t.replace(/,(?=\d{3},)/g,"");const a=t.lastIndexOf("."),b=t.lastIndexOf(",");let v;
   if(a>-1&&b>-1)v=a>b?t.replace(/,/g,""):t.replace(/\./g,"").replace(",",".");else if(b>-1)v=/,\d{2}$/.test(t)?t.replace(",","."):t.replace(/,/g,"");else v=/\.\d{2}$/.test(t)?t:t.replace(/\./g,"");return parseFloat(v)}
 function analisarNota(txt){const L=txt.split(/\r?\n/).map(l=>l.replace(/\s+/g," ").trim()).filter(Boolean);const r={};
+  const dt=v=>{const d=datasEm(v)[0];return d?d.iso:null},mo=v=>{const m=/(\d{1,3}(?:[.,]\d{3})*[.,]\d{2}|\d+[.,]\d{2})/.exec(v);if(!m)return null;const x=valorDe(m[1]);return x>0?x:null},
+    no=v=>{const m=/^[A-Z0-9][A-Z0-9\-\/]{3,20}$/i.exec(v.trim());return m&&/\d{3}/.test(v)?v.trim():null};
+  const pv=abaixoDe(["due date","payment due","pay by","date due"],dt);if(pv)r.venc=pv;
+  const pe=abaixoDe(["invoice date","date of issue","issue date","tax date","tax point"],dt);if(pe)r.emitida=pe;
+  const pn=abaixoDe(["invoice no","invoice number","invoice #","inv no","invoice"],no);if(pn)r.numero=pn;
+  const pa=abaixoDe(["payment amount","total invoice value","amount due","total due","balance due","invoice total","grand total","total amount","total"],mo);if(pa)r.valor=pa;
   const kDue=/(due\s*date|date\s*due|payment\s*due|due\s*by|due\s*on|pay(?:ment)?\s*by|payable\s*(?:by|on)|pay\s*before|\bdue\b)/i;
   const nums=t=>[...t.matchAll(/(?:€|eur|euro)?\s?(\d{1,3}(?:[.,\s]\d{3})*[.,]\d{2}|\d+[.,]\d{2})(?![\d])/gi)].map(m=>valorDe(m[1])).filter(v=>v>0&&v<1e6);
   for(let i=0;i<L.length&&!r.venc;i++){const j=L[i].search(kDue);if(j<0||/receipt/i.test(L[i]))continue;const d=datasEm(L[i].slice(j))[0]||(L[i+1]&&datasEm(L[i+1])[0]);if(d)r.venc=d.iso}
@@ -833,11 +875,11 @@ function analisarNota(txt){const L=txt.split(/\r?\n/).map(l=>l.replace(/\s+/g," 
   if(!r.venc){const t=/(?:net|within|in)\s*(\d{1,3})\s*days?/i.exec(txt)||/(\d{1,3})\s*days?\s*(?:net|from|after|of)/i.exec(txt)||/\bnet\s*(\d{1,3})\b/i.exec(txt);const nd=t&&+t[1];
     if(nd&&nd<=180&&r.emitida){r.venc=addDias(r.emitida,nd);r.termos=nd}}
   if(!r.venc&&/(due|payable)\s*(?:on|upon)\s*receipt/i.test(txt)&&r.emitida){r.venc=r.emitida;r.termos=0}
-  const pri=[/(amount|balance|total)\s*(due|payable|to\s*pay|owing)/i,/(grand\s*total|invoice\s*total|total\s*(?:incl|inc|including|eur|€))/i,/\btotal\b/i];
+  const pri=[/(payment\s*amount|total\s*invoice\s*value|(amount|balance|total)\s*(due|payable|to\s*pay|owing))/i,/(grand\s*total|invoice\s*total|total\s*(?:incl|inc|including|eur|€))/i,/\btotal\b/i];
   for(const re of pri){if(r.valor)break;for(let i=L.length-1;i>=0;i--){const j=L[i].search(re);if(j<0||/sub\s*-?\s*total|total\s*vat|vat\s*total|total\s*(?:net|ex)/i.test(L[i]))continue;let v=nums(L[i].slice(j));if(!v.length&&L[i+1])v=nums(L[i+1]);if(v.length){r.valor=v[v.length-1];break}}}
-  const nr=/invoice\s*(?:no\.?|number|num\.?|#|ref\.?)\s*[:#.]?\s*([A-Z0-9][A-Z0-9\-\/]{1,20})/i.exec(txt);if(nr&&/\d/.test(nr[1]))r.numero=nr[1];
+  if(!r.numero){const nr=/invoice\s*(?:no\.?|number|num\.?|#|ref\.?)\s*[:#.]?\s*([A-Z0-9][A-Z0-9\-\/]{1,20})/i.exec(txt);if(nr&&/\d{3}/.test(nr[1]))r.numero=nr[1]}
   const conh=[...new Set((S.notas||[]).map(x=>x.fornecedor).filter(Boolean))].find(f=>txt.toLowerCase().includes(f.toLowerCase()));
-  if(conh)r.fornecedor=conh;else{const sp=L.slice(0,8).find(l=>/[a-z]{3}/i.test(l)&&!/^(tax\s*|vat\s*)?invoice\b|^page\b|^date\b|^bill|^ship|^to\b|^from\b|@|www\.|http|^\+?\d|^tel|^phone|^vat/i.test(l)&&l.length<=40);if(sp)r.fornecedor=sp.replace(/[^\p{L}\p{N}&'.,\- ]/gu,"").trim()}
+  if(conh)r.fornecedor=conh;else{const sp=L.slice(0,8).find(l=>/[a-z]{3}/i.test(l)&&!/^(tax\s*|vat\s*)?invoice\b|^page\b|^date\b|^bill|^ship|^to\b|^from\b|@|www\.|http|^\+?\d|^tel|^phone|^vat/i.test(l)&&l.length<=40);if(sp)r.fornecedor=sp.replace(/[^\p{L}\p{N}&'.,\- ]/gu,"").trim().replace(/^(?:\S{1,2}\s+)+(?=\S{3})/,"")}
   return r}
 
 let fNota="abertas";
@@ -869,39 +911,59 @@ function abrirNota(id){const x=(S.notas||[]).find(n=>n.id===id);if(!x)return;FDB
 
 /* produtos da nota: linhas com quantidade e preço → entrada no estoque */
 const normTxt=t=>(" "+t+" ").toLowerCase().replace(/colou?r\s*touch/g," colourtouch ").replace(/koleston\s*perfect/g," koleston ").replace(/welloxon(\s*perfect)?/g," ox ")
-  .replace(/(\d+)\s*vol\b/g," $1 vol ").replace(/(\d{1,2})\s*\/\s*(\d{0,2})(?!\d)/g," $1/$2 ").replace(/[^a-z0-9\/%+ ]/g," ").replace(/\s+/g," ").trim();
+  .replace(/(\d+)\s*vol\b/g," $1 vol ").replace(/\b(\d{2,4})\s*m[l1i]?\b\.?/g," $1ml ").replace(/(\d{1,2})\s*\/\s*(\d{0,2})(?!\d)/g," $1/$2 ").replace(/[^a-z0-9\/%+ ]/g," ").replace(/\s+/g," ").trim();
 const TOMr=/(?:^| )(\d{1,2}\/\d{0,2})(?= |$)/;
-function itensNota(txt){const out=[];
-  txt.split(/\r?\n/).forEach(raw=>{const l=raw.replace(/\s+/g," ").trim();if(l.length<6||!/[a-z]{3}/i.test(l))return;
-    if(/\b(sub\s*-?total|total|vat|tax|balance|amount|iban|bic|swift|invoice|date|page|tel|phone|delivery|carriage|discount|due|terms)\b|www\.|@/i.test(l))return;
-    const mm=[...l.matchAll(/(?<![\d\/])(\d{1,4}(?:[.,]\d{3})*[.,]\d{2})(?![\d%])/g)];if(!mm.length)return;
-    const vals=mm.map(m=>valorDe(m[1]));const tot=vals[vals.length-1],unit=vals.length>1?vals[vals.length-2]:0;
-    let desc=l.slice(0,mm[0].index).trim();
-    let q=0;const lead=/^(\d{1,3})\s*(?:x|×|pcs|un|units?)?\s+(?=[a-z])/i.exec(desc);if(lead){q=+lead[1];desc=desc.slice(lead[0].length)}
-    const tail=/\s(\d{1,3})\s*(?:x|×|pcs|un|units?|ea)?$/i.exec(desc);if(tail){const t=+tail[1];const sem=desc.slice(0,tail.index);if(!/\/$/.test(sem)){if(!q)q=t;desc=sem.trim()}}
-    if(unit>0&&tot>0){const r=tot/unit;if(Math.abs(r-Math.round(r))<0.02&&Math.round(r)>=1&&Math.round(r)<=999)q=Math.round(r)}
-    desc=desc.replace(/^[A-Z0-9\-]{5,}\s+(?=[A-Za-z])/,"").replace(/\s{2,}/g," ").trim();
-    if(desc.length<3)return;out.push({desc,q:q||1,unit:unit>0&&q?unit:0})});
+function itensNota(txt){const out=[];let ult=null;
+  const SKIP=/\b(sub\s*-?total|total|vat|tax|balance|amount|iban|bic|swift|invoice|date|page|tel|phone|delivery|carriage|discount|due|terms|payer|order|payment|customer|price|value|code)\b|www\.|@/i;
+  txt.split(/\r?\n/).forEach(raw=>{const l=raw.replace(/[|~=]+/g," ").replace(/\s+/g," ").trim();
+    if(ult&&l&&!/\d/.test(l)&&/^[A-Za-z()\[\]{}&+\-. ]{3,32}$/.test(l)&&!SKIP.test(l)){ult.desc+=" "+l.replace(/[\[\]{}]/g,m=>m==="["||m==="{"?"(":")");ult=null;return}
+    ult=null;if(l.length<6||!/[a-z]{3}/i.test(l)||SKIP.test(l))return;
+    if(!/\d[.,]\d{2}(?!\d)/.test(l)&&!/^\d{1,3}\s*(?:x|×)?\s*(?:pce|pcs|pc|ea|un|units?)\b.*(?:\s\d{3,6}){2,}\s*$/i.test(l))return;
+    const tk=l.split(" ");let i=tk.length;while(i>0&&/^[€$£]?\d[\d.,]*%?$/.test(tk[i-1]))i--;const nums=tk.slice(i).map(x=>x.replace(/^[€$£]/,""));if(!nums.length)return;
+    let head=tk.slice(0,i).join(" ");let q=0;
+    const lead=/^(\d{1,3})\s*(?:x|×)?\s*(?:pce|pcs|pc|ea|un|units?|bt|btl)?\s+(?=[a-z(])/i.exec(head);if(lead){q=+lead[1];head=head.slice(lead[0].length)}
+    head=head.replace(/^(?:pce|pch|pcs|pc|ea)\b\s*/i,"");
+    if(!q){const tl=/\s(\d{1,3})\s*(?:x|×|pce|pcs|pc|un|ea)?$/i.exec(head);if(tl&&!/\/$/.test(head.slice(0,tl.index))){q=+tl[1];head=head.slice(0,tl.index)}}
+    if(!q&&nums.length>1&&/^\d{1,3}$/.test(nums[0])&&!/^0/.test(nums[0])&&/[.,]\d{2}$/.test(nums[1])){q=+nums[0];nums.shift()}
+    const vs=nums.filter(x=>!/%$/.test(x)).map(x=>({r:x,v:valorDe(x),d:/[.,]\d{2}$/.test(x)}));
+    const alt=o=>o.d||o.r.length<3?[o.v]:[o.v/100,o.v];let unit=0,gross=0;
+    for(let k=0;k+1<vs.length&&!unit;k++){for(const u of alt(vs[k]))for(const g of alt(vs[k+1])){if(unit||!(u>0)||!(g>0))continue;const r=g/u;const qq=Math.round(r);
+      if(qq>=1&&qq<=999&&Math.abs(r-qq)<0.015&&(!q||qq===q)){unit=u;gross=g;if(!q)q=qq}}}
+    if(!unit){if(!q||!vs.length||!vs[0].d)return;unit=vs[0].v;gross=unit*q}
+    let cost=unit;if(vs.length>2&&q&&gross){const nc=alt(vs[vs.length-1]).filter(v=>v>=0&&v<=gross+0.01);if(nc.length)cost=Math.max(...nc)/q}
+    head=head.replace(/^[A-Z0-9\-]{5,}\s+(?=[A-Za-z])/,"").replace(/[\[\]{}]/g,m=>m==="["||m==="{"?"(":")").replace(/\s{2,}/g," ").trim();
+    if(head.length<3||!/[a-z]{3}/i.test(head))return;const it={desc:head,q:q||1,unit:Math.round(unit*100)/100,cost:Math.round(cost*100)/100,desconto:cost<unit-0.005};out.push(it);ult=it});
   return out}
-function casarProduto(desc){const d=normTxt(desc);const dt=new Set(d.split(" "));const dTom=(TOMr.exec(" "+d+" ")||[])[1];let best=null,bs=0;
+function quase(a,b){if(a===b)return true;if(a.length<6||Math.abs(a.length-b.length)>1)return false;let i=0,j=0,e=0;
+  while(i<a.length&&j<b.length){if(a[i]===b[j]){i++;j++;continue}if(++e>1)return false;if(a.length>b.length)i++;else if(b.length>a.length)j++;else{i++;j++}}return e+(a.length-i)+(b.length-j)<=1}
+const TIPOS=["shampoo","conditioner","mask","oil","serum","spray","cream","powder","wax","clay","ox","blondor","koleston","colourtouch","treatment","mousse","gel","lotion"];
+let VOC=null;
+function casarProduto(desc){if(!VOC){VOC=new Set();S.produtos.forEach(p=>normTxt(p.nome).split(" ").forEach(w=>{if(w.length>2&&!/\d/.test(w))VOC.add(w)}))}
+  let d=normTxt(desc).split(" ").flatMap(w=>{if(VOC.has(w)||w.length<7||/\d/.test(w))return[w];for(let i=3;i<=w.length-3;i++){const a=w.slice(0,i),b=w.slice(i);if(VOC.has(a)&&VOC.has(b))return[a,b]}return[w]});
+  const dt=new Set(d);const ds=d.join(" ");const dTom=(TOMr.exec(" "+ds+" ")||[])[1];const dTipo=TIPOS.filter(t=>dt.has(t));
+  const ml=/(\d{2,4})\s*ml\b/.exec(ds),lit=/\b1\s*l\b|1000\s*ml/.test(ds);const varejo=ml&&+ml[1]<=500&&!lit;
+  let best=null,bs=0;
   S.produtos.forEach(p=>{const pn=normTxt(p.nome);const pt=pn.split(" ").filter(w=>w.length>1||/\d/.test(w));if(!pt.length)return;
     const pTom=(TOMr.exec(" "+pn+" ")||[])[1];if((pTom||dTom)&&pTom!==dTom)return;
-    const hit=pt.filter(w=>dt.has(w)).length;const sc=hit/pt.length-(pn.includes("(")?0.01:0);if(sc>bs){bs=sc;best=p}});
-  return bs>=0.6?best:null}
+    const pTipo=TIPOS.filter(t=>pt.includes(t));if(pTipo.length&&dTipo.length&&!pTipo.some(t=>dTipo.includes(t)))return;
+    const tem=w=>dt.has(w)||[...dt].some(x=>quase(x,w));const hit=pt.filter(tem).length;const dq=[...dt].filter(w=>w.length>1&&!/^\d+(ml|l|g)?$/.test(w)&&!["wp","pce","pch","pcs","mini","ml","new","me+"].includes(w));
+    const dh=dq.filter(w=>pt.some(x=>quase(w,x))).length;let sc=(hit/pt.length+(dq.length?dh/dq.length:hit/pt.length))/2;const rev=p.revenda||classeDe(p)==="Revenda";
+    if(ml||lit)sc+=(varejo===rev?0.03:-0.03);if(sc>bs){bs=sc;best=p}});
+  return bs>=0.55?best:null}
 function htmlItens(its){if(!its.length)return'<p class="small muted" style="margin:0">No product lines were found on the photo.</p>';
   const ops=[...S.produtos].sort((a,b)=>cmp(a.nome,b.nome));
   return`<p class="small muted" style="margin:0 0 4px">Ticked lines are added to stock when you save. Check the quantity and the product.</p>`+its.map((it,i)=>{const p=casarProduto(it.desc);
     return`<div class="nit${p?"":" off"}" data-i="${i}"><input type="checkbox" aria-label="Add this line" ${p?"checked":""}><input class="q num" inputmode="numeric" value="${it.q}" aria-label="Quantity">
     <select aria-label="Product"><option value="">Not in my list</option>${ops.map(o=>`<option value="${o.id}"${p&&p.id===o.id?" selected":""}>${esc(o.nome)}</option>`).join("")}</select>
-    <div class="raw">${esc(it.desc)}${it.unit?` · ${brl(it.unit)} each`:""}</div></div>`}).join("")}
+    <div class="raw">${esc(it.desc)}${it.desconto&&!it.cost?" · free (promotion)":it.cost||it.unit?` · ${brl(it.cost||it.unit)} each${it.desconto?" after discount":""}`:""}</div></div>`}).join("")}
 function bindItens(box){box.querySelectorAll(".nit").forEach(r=>{const cb=r.querySelector("input[type=checkbox]"),sel=r.querySelector("select");
   const up=()=>r.classList.toggle("off",!cb.checked||!sel.value);cb.onchange=up;sel.onchange=()=>{if(sel.value)cb.checked=true;up()}})}
 function lancarItens(box,its,y){if(!box)return 0;let n=0;const obs=("Invoice "+(y.fornecedor||"")+(y.numero?" "+y.numero:"")).trim();
   box.querySelectorAll(".nit").forEach(r=>{const it=its[+r.dataset.i];const p=prod(r.querySelector("select").value);const q=Math.round(valorDe(r.querySelector("input.q").value||"0"));
     if(!r.querySelector("input[type=checkbox]").checked||!p||!(q>0))return;const mv={id:uid(),produtoId:p.id,tipo:"entrada",qtd:q,data:today(),hora:agora(),ts:Date.now(),obs,nota:y.id};
-    if(it&&it.unit>0){mv.custoUnit=it.unit;p.custoUnit=it.unit}p.qtd=(p.qtd||0)+q;S.movs.push(mv);n++});
+    const cu=it?(it.desconto?it.cost:(it.cost||it.unit)):0;if(cu>0){mv.custoUnit=cu;p.custoUnit=cu}p.qtd=(p.qtd||0)+q;S.movs.push(mv);n++});
   if(n){y.estoqueEm=today();y.itensLancados=n}return n}
-function formNota(x,foto){const novo=!x;x=x||{};const forn=[...new Set((S.notas||[]).map(n=>n.fornecedor).filter(Boolean))].sort();
+function formNota(x,foto){VOC=null;const novo=!x;x=x||{};const forn=[...new Set((S.notas||[]).map(n=>n.fornecedor).filter(Boolean))].sort();
   modal(novo?"New invoice":"Invoice",`${foto?`<div class="nfoto" id="nfFoto"><img src="${foto}" alt="Invoice photo"></div><p class="small muted" style="margin:6px 0 0">Tap the photo to zoom.</p>`:`<p class="small muted">No photo on this device.</p>`}
    ${novo?`<div class="nread" id="nfRead"><span class="small" id="nfReadT">Reading the invoice…</span><span class="bar"><i id="nfBar"></i></span></div>`:""}
    <form id="nfForm" class="ngrid" autocomplete="off">
@@ -915,8 +977,8 @@ function formNota(x,foto){const novo=!x;x=x||{};const forn=[...new Set((S.notas|
    <div class="full nitens" id="nfItensW"${novo?' hidden':''}><h3>Products on this invoice</h3>${!novo&&x.estoqueEm?`<p class="small muted" style="margin:0">${x.itensLancados||0} product(s) added to stock on ${fdate(x.estoqueEm)}.</p>`:!novo&&foto?`<p class="small muted" style="margin:0 0 8px">Read the products on the photo and add them to stock.</p><button type="button" id="nfLerItens">Read products from photo</button>`:!novo?'<p class="small muted" style="margin:0">No photo on this device.</p>':''}<div id="nfItens"></div></div>
    <div class="btns full"><button type="submit" class="primary">Save</button>${!novo&&!x.pago?'<button type="button" id="nfPagar">Mark as paid</button>':""}${foto?'<button type="button" id="nfBaixar">Save photo</button>':""}${!novo?'<button type="button" class="danger" id="nfDel">Delete</button>':""}</div><div class="full" id="nfCf"></div></form>`,m=>{
    const F=m.querySelector("#nfForm"),fv=m.querySelector("#nfFoto");let lido={},its=[];const IB=m.querySelector("#nfItens");
-   const mostrar=t=>{its=itensNota(t);m.querySelector("#nfItensW").hidden=false;IB.innerHTML=htmlItens(its);bindItens(IB)};
-   const li=m.querySelector("#nfLerItens");if(li)li.onclick=()=>{li.disabled=true;li.textContent="Reading the photo…";lerTexto(foto).then(t=>{li.remove();mostrar(t)}).catch(()=>{li.disabled=false;li.textContent="Read products from photo";toast("Could not read the photo right now")})};
+   const mostrar=t=>{its=Array.isArray(t)?t:itensNota(t);m.querySelector("#nfItensW").hidden=false;IB.innerHTML=htmlItens(its);bindItens(IB)};
+   const li=m.querySelector("#nfLerItens");if(li)li.onclick=()=>{li.disabled=true;li.textContent="Reading the photo…";lerNota(foto).then(res=>{li.remove();mostrar(res.its)}).catch(()=>{li.disabled=false;li.textContent="Read products from photo";toast("Could not read the photo right now")})};
    if(fv)fv.onclick=()=>fv.classList.toggle("zoom");
    const salvar=pagar=>{const o=Object.fromEntries(new FormData(F));const v=valorDe(o.valor||"");
      const y=Object.assign(novo?{id:uid(),criado:today()}:x,{fornecedor:(o.fornecedor||"").trim(),valor:isFinite(v)?v:0,venc:o.venc||"",emitida:o.emitida||"",numero:(o.numero||"").trim(),obs:(o.obs||"").trim()});
@@ -929,10 +991,10 @@ function formNota(x,foto){const novo=!x;x=x||{};const forn=[...new Set((S.notas|
    const db=m.querySelector("#nfDel");if(db)db.onclick=()=>confirmBox(m.querySelector("#nfCf"),"Delete this invoice and its photo?",()=>{S.notas=S.notas.filter(n=>n.id!==x.id);FDB.del(x.id).catch(()=>{});FDB.del(x.id+":t").catch(()=>{});fotoApagarNuvem(x.id);commit("Invoice deleted")});
    const bb=m.querySelector("#nfBaixar");if(bb)bb.onclick=()=>{const l=document.createElement("a");l.href=foto;l.download=`invoice-${(F.fornecedor.value||"supplier").replace(/[^\w-]+/g,"-").toLowerCase()}-${F.emitida.value||today()}.jpg`;document.body.appendChild(l);l.click();l.remove()};
    if(novo&&foto){const T=m.querySelector("#nfReadT"),B=m.querySelector("#nfBar"),R=m.querySelector("#nfRead");
-     lerTexto(foto,p=>{if(!B.isConnected)return;if(p.status==="recognizing text"){T.textContent="Reading the invoice…";B.style.width=Math.round(p.progress*100)+"%"}else{T.textContent="Preparing the reader…";B.style.width="4%"}}).then(txt=>{
-       if(!F.isConnected)return;lido=analisarNota(txt);const set=(k,v)=>{const el=F.elements[k];if(el&&!el.value&&v!=null&&v!==""){el.value=v;el.classList.add("ngot")}};
+     lerNota(foto,p=>{if(!B.isConnected)return;if(p.status==="recognizing text"){T.textContent="Reading the invoice…";B.style.width=Math.round(p.progress*100)+"%"}else{T.textContent="Preparing the reader…";B.style.width="4%"}}).then(res=>{const txt=res.txt;
+       if(!F.isConnected)return;lido=res.lido;const set=(k,v)=>{const el=F.elements[k];if(el&&!el.value&&v!=null&&v!==""){el.value=v;el.classList.add("ngot")}};
        set("fornecedor",lido.fornecedor);set("valor",lido.valor?lido.valor.toFixed(2).replace(".",","):"");set("venc",lido.venc);set("emitida",lido.emitida);set("numero",lido.numero);
-       mostrar(txt);if(lido.termos!=null)m.querySelector("#nfVh").textContent=lido.termos?`From ${lido.termos}-day terms`:"Due on receipt";
+       mostrar(res.its);if(lido.termos!=null)m.querySelector("#nfVh").textContent=lido.termos?`From ${lido.termos}-day terms`:"Due on receipt";
        const ach=["fornecedor","valor","venc"].filter(k=>lido[k]).length;R.innerHTML=`<span class="small">${lido.venc?"Read from the photo. Check the highlighted fields before saving.":ach?"Read from the photo, but no due date was found. Type it in.":"Could not read this photo clearly. Type the details in."}</span>`})
      .catch(e=>{if(!R.isConnected)return;const det=ocrErro||String(e&&e.message||e).slice(0,160);R.innerHTML=`<span class="small">Could not read the photo. Type the details in, or try again.<br><span class="muted">Detail: ${esc(det)}</span></span><button type="button" class="small" id="nfRetry">Try again</button>`;
        R.querySelector("#nfRetry").onclick=()=>{fecharModal();setTimeout(()=>formNota(null,foto),350)}})}
