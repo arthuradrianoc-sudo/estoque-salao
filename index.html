@@ -71,6 +71,7 @@ button.usei{min-width:84px;min-height:44px;font-size:1rem;border-radius:12px}
 button.chip{flex:none;min-height:34px;padding:5px 12px;border-radius:99px;font-size:.85rem;font-weight:500}
 .classes{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px}
 @media (max-width:480px){.classes{grid-template-columns:1fr 1fr}}
+button.cls-nova{border-style:dashed;justify-content:center}
 button.cls{display:flex;flex-direction:column;align-items:flex-start;gap:4px;text-align:left;padding:14px;border-radius:var(--r);min-width:0;font-weight:400}
 button.cls:hover{border-color:var(--accent)}
 .cls-t{font-family:var(--font-display);font-weight:600;font-size:1rem}
@@ -296,7 +297,7 @@ const num=v=>{const x=parseFloat(String(v).replace(",","."));return isFinite(x)?
 
 /* ---------- dados ---------- */
 let S;
-function blank(){return{produtos:[],frascos:[],usos:[],movs:[],notas:[],exemplo:false}}
+function blank(){return{produtos:[],frascos:[],usos:[],movs:[],notas:[],classes:[],exemplo:false}}
 function load(){try{const r=localStorage.getItem(KEY);if(r)return JSON.parse(r)}catch(e){}return null}
 let SYNC_OK=false;
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}if(SYNC_OK)agendarSync()}
@@ -549,7 +550,10 @@ function custoTxt(p,f,i){if(!(f.custo>0))return'<span class="muted">no price</sp
 
 let busca="",cat="";
 const CLASSES=[["Coloração","Hair colours and toners"],["Revenda","Shampoo, conditioner and masks the salon sells"],["Tratamentos","Oils and treatments used at the backwash"],["Finalização","Sprays, leave-in and wax used at the station"],["Copa","Coffee, tea, sugar and snacks"],["Banheiro e higiene","Paper, soap and care"],["Limpeza","Cleaning products and tools"],["Outros","No class set"]];
-const CLS_NOME={"Coloração":"Colour","Revenda":"Retail products","Tratamentos":"Backwash","Finalização":"Station products","Copa":"Kitchen","Banheiro e higiene":"Bathroom & hygiene","Limpeza":"Cleaning","Outros":"Other"};const nomeCls=c=>CLS_NOME[c]||c;
+const CLS_BASE=["Coloração","Revenda","Tratamentos","Finalização","Copa","Banheiro e higiene","Limpeza"];
+const clsExtra=()=>(S&&Array.isArray(S.classes)?S.classes:[]);
+const todasClasses=()=>[...CLASSES.filter(([c])=>c!=="Outros"),...clsExtra().map(x=>[x.id,x.desc||""]),CLASSES.find(([c])=>c==="Outros")];
+const CLS_NOME={"Coloração":"Colour","Revenda":"Retail products","Tratamentos":"Backwash","Finalização":"Station products","Copa":"Kitchen","Banheiro e higiene":"Bathroom & hygiene","Limpeza":"Cleaning","Outros":"Other"};const nomeCls=c=>CLS_NOME[c]||(clsExtra().find(x=>x.id===c)||{}).nome||c;
 const CMAP={"Color Touch":"Coloração","Colour Touch":"Coloração","Koleston":"Coloração","Tratamentos":"Tratamentos","Finalização":"Finalização","Copa":"Copa","Banheiro e higiene":"Banheiro e higiene","Limpeza":"Limpeza"};
 const classeDe=p=>{const c=p.classe||CMAP[p.categoria]||(/^Linha /.test(p.categoria||"")?"Revenda":"Outros");return c==="Lavatório"?"Revenda":c};
 const EN=[[/\bcondicionador\b/gi,"Conditioner"],[/(^|[^\p{L}])m[aá]scara(?![\p{L}])/giu,"$1Mask"],[/oil reflection(?!s)/gi,"Oil Reflections"],[/\(rosa\)/gi,"(pink)"],[/\(verde\)/gi,"(green)"],[/\(amarelo\)/gi,"(yellow)"],
@@ -563,7 +567,7 @@ const CAT_EN={"Tratamentos":"Treatments","Finalização":"Styling","Copa":"Kitch
   "Linha amarela":"Yellow line","Linha verde-clara":"Light green line","Linha laranja":"Orange line","Linha marrom":"Brown line","Linha roxa":"Purple line"};
 const OBS_EN={"Ajuste manual":"Manual adjustment","Estoque inicial":"Opening stock","Compra (simulação)":"Purchase (simulation)"};
 const paraIngles=t=>[...EN,...NOME_EN].reduce((a,[re,r])=>a.replace(re,r),String(t||""));
-function migrar(){if(!S)return;let mud=false;if(!Array.isArray(S.notas)){S.notas=[];mud=true}
+function migrar(){if(!S)return;let mud=false;if(!Array.isArray(S.notas)){S.notas=[];mud=true}if(!Array.isArray(S.classes)){S.classes=[];mud=true}
   if(!S.en2){S.produtos.forEach(p=>{p.classe=classeDe(p);p.nome=paraIngles(p.nome);if(p.categoria)p.categoria=CAT_EN[p.categoria]||paraIngles(p.categoria)});
     S.movs.forEach(m=>{if(OBS_EN[m.obs])m.obs=OBS_EN[m.obs]});S.en=1;S.en2=1;mud=true}
   if(!S.ct1){const fx=t=>typeof t==="string"?t.replace(/\bColor Touch\b/gi,"Colour Touch"):t;S.produtos.forEach(p=>{p.nome=fx(p.nome);p.categoria=fx(p.categoria)});S.ct1=1;mud=true}
@@ -590,7 +594,7 @@ function produtos(){
   const head=`<div class="section-head"><h2>Products</h2><button type="button" class="primary" id="novoProd">+ New product</button></div>
   <input type="search" id="busca" placeholder="Search: 6/0, shampoo, coffee…" value="${esc(busca)}" aria-label="Search">`;
   const chip=(k,l)=>`<button type="button" class="chip ${cat===k?"on":""}" data-cat="${esc(k)}">${esc(l)}</button>`;
-  const ord=c=>CLASSES.findIndex(x=>x[0]===c);
+  const ord=c=>todasClasses().findIndex(x=>x[0]===c);
   // busca ou filtros especiais: lista agrupada por classe
   if(q||cat==="__min"||cat==="__sem"){
     const ps=S.produtos.filter(p=>(!q||(p.nome+" "+p.categoria+" "+classeDe(p)).toLowerCase().includes(q))&&(cat!=="__min"||abaixo(p))&&(cat!=="__sem"||semPreco(p))).sort((a,b)=>ord(classeDe(a))-ord(classeDe(b))||cmp(a.nome,b.nome));
@@ -603,15 +607,15 @@ function produtos(){
     const cats=[...new Set(ps.map(p=>p.categoria||"General"))];
     const vis=ps.filter(p=>!cat||(p.categoria||"General")===cat);
     return`<div class="section">${head}<div><button type="button" class="small" id="voltaCls">← All classes</button></div>
-    <div class="section-head"><h2>${esc(nomeCls(classe))}</h2><span class="small muted">${ps.length} product(s)</span></div>
+    <div class="section-head"><h2>${esc(nomeCls(classe))}</h2><span class="small muted">${ps.length} product(s)</span>${clsExtra().some(x=>x.id===classe)?'<button type="button" class="small" id="editCls">Edit class</button>':""}</div>
     ${cats.length>1?`<div class="chips">${chip("","All")}${cats.map(c=>chip(c,c)).join("")}</div>`:""}
     ${vis.length?grupos(vis,p=>p.categoria||"General").map(([c,l])=>`<div class="group">${cats.length>1?`<h3 class="ghead">${esc(c)} <span class="muted small">${l.length}</span></h3>`:""}<div class="list">${l.map(prodItem).join("")}</div></div>`).join(""):`<div class="empty">No products in this class yet.</div>`}</div>`}
   // visão geral: cartões de classe
-  const usadas=CLASSES.filter(([c])=>c!=="Outros"||S.produtos.some(p=>classeDe(p)==="Outros"));
+  const usadas=todasClasses().filter(([c])=>c!=="Outros"||S.produtos.some(p=>classeDe(p)==="Outros"));
   return`<div class="section">${head}<div class="chips">${chip("","By class")}${chip("__min","Need to buy")}${chip("__sem","No price")}</div>
   <div class="classes">${usadas.map(([c,d])=>{const l=S.produtos.filter(p=>classeDe(p)===c);const mi=l.filter(abaixo).length;const sp=l.filter(semPreco).length;
     return`<button type="button" class="cls" data-cls="${esc(c)}"><span class="cls-t">${esc(nomeCls(c))}</span><span class="cls-d">${esc(d)}</span>
-    <span class="cls-n"><b class="num">${l.length}</b> product(s)</span><span class="cls-p">${mi?`<span class="pill warn">${mi} to buy</span>`:""}${sp?`<span class="pill bad">${sp} no price</span>`:""}${!mi&&!sp&&l.length?'<span class="pill ok">all good</span>':""}</span></button>`}).join("")}</div></div>`;
+    <span class="cls-n"><b class="num">${l.length}</b> product(s)</span><span class="cls-p">${mi?`<span class="pill warn">${mi} to buy</span>`:""}${sp?`<span class="pill bad">${sp} no price</span>`:""}${!mi&&!sp&&l.length?'<span class="pill ok">all good</span>':""}</span></button>`}).join("")}<button type="button" class="cls cls-nova" id="novaCls"><span class="cls-t">+ New class</span><span class="cls-d">Create your own class</span></button></div></div>`;
 }
 let buscaU="";
 function telaUso(){const q=buscaU.trim().toLowerCase();
@@ -647,6 +651,8 @@ function bindPage(){
     if(d.cat!==undefined){cat=d.cat;render();return}
     if(d.cls){ir("produtos",d.cls);return}
     if(t.id==="voltaCls"){pedirVoltar();return}
+    if(t.id==="novaCls"){formClasse();return}
+    if(t.id==="editCls"){formClasse(classe);return}
     if(d.mov)return formMov(d.id,d.mov);
     if(d.comprar)return formComprar(d.comprar);
     if(d.abrir)return abrirFrasco(d.abrir);
@@ -682,12 +688,25 @@ function bindPage(){
 
 
 /* ---------- formulários ---------- */
+function formClasse(id){const c=id?clsExtra().find(x=>x.id===id):null;if(id&&!c)return;
+  const n=id?S.produtos.filter(p=>classeDe(p)===id).length:0;
+  modal(c?"Edit class":"New class",`<form id="fc"><label>Name<input name="nome" required maxlength="40" value="${esc(c?c.nome:"")}" placeholder="e.g. Nails, Barber, Office"></label>
+    <label>Description<span class="hint">Optional</span><input name="desc" maxlength="80" value="${esc(c?c.desc||"":"")}" placeholder="What goes in this class"></label>
+    <div class="btns"><button class="primary" type="submit">${c?"Save":"Create class"}</button>${c?'<button type="button" class="danger" id="delCls">Delete class</button>':""}</div><div id="fcMsg"></div></form>`,m=>{
+    const F=m.querySelector("#fc");
+    F.onsubmit=e=>{e.preventDefault();const nome=F.nome.value.trim().replace(/\s+/g," ");const desc=F.desc.value.trim();
+      const usado=todasClasses().some(([k])=>k!==id&&nomeCls(k).toLowerCase()===nome.toLowerCase());
+      if(!nome||usado){m.querySelector("#fcMsg").innerHTML=`<div class="msg err">${nome?"There is already a class with this name.":"Type a name."}</div>`;return}
+      if(!Array.isArray(S.classes))S.classes=[];
+      if(c){c.nome=nome;c.desc=desc;commit("Class saved")}else{const nid="c_"+uid();S.classes.push({id:nid,nome,desc});classe=nid;cat="";commit("Class "+nome+" created")}};
+    const d=m.querySelector("#delCls");if(d)d.onclick=()=>{if(n){m.querySelector("#fcMsg").innerHTML=`<div class="msg err">This class has ${n} product(s). Move them to another class first (Edit product → Class).</div>`;return}
+      confirmBox(m.querySelector("#fcMsg"),"Delete the class "+c.nome+"?",()=>{S.classes=S.classes.filter(x=>x.id!==id);classe="";commit("Class deleted")},"Delete")}})}
 function formProduto(id){
   const p=id?prod(id):{tipo:"unitario",unidade:"un",nome:"",categoria:"",estoqueMin:1};
   const ed=!!id;
   modal(ed?"Edit product":"New product",`<form id="f">
    <label>Name<input id="pNome" name="nome" required value="${esc(p.nome)}" placeholder="e.g. Toner 6.0 Dark Blonde"></label>
-   <label>Class<select id="pCls" name="classe">${CLASSES.map(([c])=>`<option value="${c}" ${(ed?classeDe(p):(classe||"Coloração"))===c?"selected":""}>${nomeCls(c)}</option>`).join("")}</select></label>
+   <label>Class<select id="pCls" name="classe">${todasClasses().filter(([c])=>c!=="Outros"||(ed&&classeDe(p)==="Outros")).map(([c])=>`<option value="${c}" ${(ed?classeDe(p):(classe||"Coloração"))===c?"selected":""}>${nomeCls(c)}</option>`).join("")}</select></label>
    <label>Brand or line<span class="hint">Optional. e.g. Koleston, Colour Touch, Fusion</span><input id="pCat" name="categoria" value="${esc(p.categoria)}" list="cats"></label>
    <datalist id="cats">${[...new Set(S.produtos.map(x=>x.categoria).filter(Boolean))].map(c=>`<option value="${esc(c)}">`).join("")}</datalist>
    <div id="campos"></div><div id="err"></div>
@@ -811,9 +830,9 @@ function carregarScript(src){return new Promise((ok,er)=>{const el=document.crea
 let ocrErro="";
 const comTempo=(p,ms,msg)=>Promise.race([p,new Promise((_,er)=>setTimeout(()=>er(new Error(msg)),ms))]);
 /* lista de compras em PDF (botão no Backup) */
-const CL_PDF=["Coloração","Revenda","Tratamentos","Finalização","Copa","Banheiro e higiene","Limpeza"];const CL_PDF_DEF=["Coloração","Revenda","Tratamentos","Finalização"];
+const clsPdf=()=>[...CL_PDF,...clsExtra().map(x=>x.id)];const CL_PDF=["Coloração","Revenda","Tratamentos","Finalização","Copa","Banheiro e higiene","Limpeza"];const CL_PDF_DEF=["Coloração","Revenda","Tratamentos","Finalização"];
 const abaixoMin=()=>S.produtos.filter(p=>(p.estoqueMin||0)>0&&(+p.qtd||0)<p.estoqueMin);
-function itensCompra(sel){const CL=CL_PDF.filter(c=>!sel||sel.includes(c)).map(c=>[c,nomeCls(c)]);const SUB=["Colour Touch","Koleston","Wella"];
+function itensCompra(sel){const CL=clsPdf().filter(c=>!sel||sel.includes(c)).map(c=>[c,nomeCls(c)]);const SUB=["Colour Touch","Koleston","Wella"];
   const limpa=s=>String(s||"").replace(/\(\s+/g,"(").replace(/\s+\)/g,")").replace(/\s+/g," ").trim();
   const P=abaixoMin();let tot=0,np=0;const sec=[];
   CL.forEach(([c,t])=>{const ps=P.filter(p=>classeDe(p)===c);if(!ps.length)return;const it=p=>{const q=Math.ceil(p.estoqueMin-(+p.qtd||0));tot+=q;np++;return{q,n:limpa(p.nome)}};
@@ -823,7 +842,7 @@ function itensCompra(sel){const CL=CL_PDF.filter(c=>!sel||sel.includes(c)).map(c
 function pdfCompras(){const P=abaixoMin();if(!P.length){toast("Nothing is below the minimum. No list to make.");return}
   let sel=CL_PDF_DEF;try{const v=JSON.parse(localStorage.getItem("estoque-pdf-tipos"));if(Array.isArray(v)&&v.length)sel=v}catch(e){}
   modal("Shopping list PDF",`<p class="small" style="margin-top:0">Tick the types of item to include in the PDF.</p>
-    <div class="list">${CL_PDF.map(c=>{const n=P.filter(p=>classeDe(p)===c).length;return`<label class="lg-keep pdf-tipo" style="flex-direction:row;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--line);color:var(--fg)"><input type="checkbox" value="${esc(c)}" ${sel.includes(c)?"checked":""} ${n?"":"disabled"} style="width:22px;height:22px;min-height:0"><span class="grow">${esc(nomeCls(c))}</span><span class="small muted">${n?n+" to buy":"nothing to buy"}</span></label>`}).join("")}</div>
+    <div class="list">${clsPdf().map(c=>{const n=P.filter(p=>classeDe(p)===c).length;return`<label class="lg-keep pdf-tipo" style="flex-direction:row;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--line);color:var(--fg)"><input type="checkbox" value="${esc(c)}" ${sel.includes(c)?"checked":""} ${n?"":"disabled"} style="width:22px;height:22px;min-height:0"><span class="grow">${esc(nomeCls(c))}</span><span class="small muted">${n?n+" to buy":"nothing to buy"}</span></label>`}).join("")}</div>
     <div class="btns"><button type="button" class="primary" id="pdfGo">Make PDF</button></div><div id="pdfMsg"></div>`,m=>{
     m.querySelector("#pdfGo").onclick=()=>{const t=[...m.querySelectorAll(".pdf-tipo input:checked")].map(i=>i.value);
       if(!t.length){m.querySelector("#pdfMsg").innerHTML='<div class="msg err">Tick at least one type.</div>';return}
@@ -1079,7 +1098,7 @@ function setSync(k,m){syncEst=k;syncMsg=m||"";const b=$("#syncB");if(b)b.outerHT
 async function rpc(fn,body){const h={"Content-Type":"application/json","apikey":NUVEM.key};if(/^eyJ/.test(NUVEM.key))h.Authorization="Bearer "+NUVEM.key;
   const r=await fetch(NUVEM.url.replace(/\/+$/,"")+"/rest/v1/rpc/"+fn,{method:"POST",headers:h,body:JSON.stringify(body),cache:"no-store"});
   const t=await r.text();if(!r.ok){const e=new Error("http "+r.status);e.status=r.status;e.body=t;throw e}return t?JSON.parse(t):null}
-const COLS=["produtos","frascos","usos","movs","notas"];const J=x=>JSON.stringify(x);
+const COLS=["produtos","frascos","usos","movs","notas","classes"];const J=x=>JSON.stringify(x);
 function mergeObj(b,l,r){if(!b||typeof b!=="object"||Array.isArray(b))return J(l)===J(b)?r:l;const o={};
   new Set([...Object.keys(l||{}),...Object.keys(r||{}),...Object.keys(b)]).forEach(k=>{const bv=b[k],lv=l?.[k],rv=r?.[k];
     let v;if(J(lv)===J(bv))v=rv;else if(J(rv)===J(bv))v=lv;else if(typeof bv==="number"&&typeof lv==="number"&&typeof rv==="number"&&k==="qtd")v=bv+(lv-bv)+(rv-bv);else v=lv;
