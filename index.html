@@ -706,7 +706,8 @@ function formProduto(id){
   const ed=!!id;
   modal(ed?"Edit product":"New product",`<form id="f">
    <label>Name<input id="pNome" name="nome" required value="${esc(p.nome)}" placeholder="e.g. Toner 6.0 Dark Blonde"></label>
-   <label>Class<select id="pCls" name="classe">${todasClasses().filter(([c])=>c!=="Outros"||(ed&&classeDe(p)==="Outros")).map(([c])=>`<option value="${c}" ${(ed?classeDe(p):(classe||"Coloração"))===c?"selected":""}>${nomeCls(c)}</option>`).join("")}</select></label>
+   <label>Class<select id="pCls" name="classe">${todasClasses().filter(([c])=>c!=="Outros"||(ed&&classeDe(p)==="Outros")).map(([c])=>`<option value="${c}" ${(ed?classeDe(p):(classe||"Coloração"))===c?"selected":""}>${nomeCls(c)}</option>`).join("")}<option value="__nova">+ New class…</option></select></label>
+   <label id="pClsNovaL" hidden>Name of the new class<input id="pClsNova" name="classeNova" maxlength="40" placeholder="e.g. Nails, Barber, Office"></label>
    <label>Brand or line<span class="hint">Optional. e.g. Koleston, Colour Touch, Fusion</span><input id="pCat" name="categoria" value="${esc(p.categoria)}" list="cats"></label>
    <datalist id="cats">${[...new Set(S.produtos.map(x=>x.categoria).filter(Boolean))].map(c=>`<option value="${esc(c)}">`).join("")}</datalist>
    <div id="campos"></div><div id="err"></div>
@@ -723,9 +724,12 @@ function formProduto(id){
         <label>Minimum stock (bottles)<input id="pMin" name="estoqueMin" inputmode="decimal" value="${p.estoqueMin??1}"></label>
         <label>Sealed bottles in stock now${ed?'<span class="hint">Change it here to correct the stock</span>':""}<input id="pQf" name="qtdFrascos" inputmode="numeric" value="${ed?S.frascos.filter(f=>f.produtoId===p.id&&f.status==="lacrado").length:1}"></label></div>`};
     campos();
+    const sCls=m.querySelector("#pCls"),lNova=m.querySelector("#pClsNovaL");sCls.onchange=()=>{lNova.hidden=sCls.value!=="__nova";if(!lNova.hidden)m.querySelector("#pClsNova").focus()};
     const del=m.querySelector("#del");if(del)del.onclick=()=>confirmBox(m.querySelector("#delCf"),"Delete this product and all its history?",()=>{S.produtos=S.produtos.filter(x=>x.id!==id);const fs=S.frascos.filter(f=>f.produtoId===id).map(f=>f.id);S.frascos=S.frascos.filter(f=>f.produtoId!==id);S.usos=S.usos.filter(u=>!fs.includes(u.frascoId));S.movs=S.movs.filter(x=>x.produtoId!==id);commit("Product deleted")});
     m.querySelector("#f").onsubmit=e=>{e.preventDefault();const fd=Object.fromEntries(new FormData(e.target));const t="unitario";const err=m.querySelector("#err");
       const nm=fd.nome.trim();if(!nm){err.innerHTML='<div class="msg err">Give the product a name.</div>';return}
+      if(fd.classe==="__nova"){const cn=(fd.classeNova||"").trim().replace(/\s+/g," ");if(!cn){err.innerHTML='<div class="msg err">Type the name of the new class.</div>';return}
+        const ja=todasClasses().find(([k])=>nomeCls(k).toLowerCase()===cn.toLowerCase());if(ja)fd.classe=ja[0];else{if(!Array.isArray(S.classes))S.classes=[];const nid="c_"+uid();S.classes.push({id:nid,nome:cn,desc:""});fd.classe=nid}}
       const oldV=p.volumePadrao,oldC=p.custoPadrao;const o=ed?p:{id:uid(),tipo:t};o.nome=nm;o.categoria=fd.categoria.trim();o.classe=fd.classe;o.unidade=(fd.unidade||o.unidade||"un").trim();o.estoqueMin=num(fd.estoqueMin)||0;
       if(t==="unitario"){o.custoUnit=num(fd.custoUnit)||0;o.precoVenda=num(fd.precoVenda)||0;
         if(!ed)o.qtd=num(fd.qtd)||0;else{const nq=num(fd.qtd);if(isFinite(nq)&&nq>=0&&nq!==o.qtd){const d=nq-o.qtd;S.movs.push({id:uid(),produtoId:o.id,tipo:d>0?"entrada":"saida",qtd:Math.abs(d),data:today(),hora:agora(),ts:Date.now(),obs:"Manual adjustment",ajuste:true});o.qtd=nq}}}
