@@ -822,6 +822,16 @@ async function fotosTodas(){const o={};for(const x of S.notas||[])for(const k of
 async function restaurarFotos(f){for(const[k,v]of Object.entries(f)){if(typeof v!=="string"||!v.startsWith("data:image"))continue;await FDB.put(k,v);if(!k.includes(":p"))await FDB.put(k+":t",await reduzir(v,160,.7))}}
 function reduzir(src,max,q){return new Promise((ok,er)=>{const im=new Image();im.onload=()=>{const k=Math.min(1,max/Math.max(im.naturalWidth,im.naturalHeight));const c=document.createElement("canvas");c.width=Math.round(im.naturalWidth*k);c.height=Math.round(im.naturalHeight*k);
   const g=c.getContext("2d");g.fillStyle="#fff";g.fillRect(0,0,c.width,c.height);g.drawImage(im,0,0,c.width,c.height);ok(c.toDataURL("image/jpeg",q))};im.onerror=()=>er(new Error("img"));im.src=src})}
+const ehPdf=f=>f&&(f.type==="application/pdf"||/\.pdf$/i.test(f.name||""));
+/* PDF → uma imagem por página (pdf.js self-hosted em lib/) */
+async function pdfParaFotos(file){if(!window.pdfjsLib)await comTempo(carregarScript(new URL("lib/pdf.min.js",location.href).href),30000,"t");
+  pdfjsLib.GlobalWorkerOptions.workerSrc=new URL("lib/pdf.worker.min.js",location.href).href;
+  const doc=await pdfjsLib.getDocument({data:new Uint8Array(await file.arrayBuffer()),isEvalSupported:false}).promise;const out=[];
+  try{for(let i=1;i<=Math.min(doc.numPages,10);i++){const pg=await doc.getPage(i);const v0=pg.getViewport({scale:1});const k=Math.min(3,2000/Math.max(v0.width,v0.height));const v=pg.getViewport({scale:k});
+    const c=document.createElement("canvas");c.width=Math.round(v.width);c.height=Math.round(v.height);const g=c.getContext("2d");g.fillStyle="#fff";g.fillRect(0,0,c.width,c.height);
+    await pg.render({canvasContext:g,viewport:v}).promise;out.push(c.toDataURL("image/jpeg",.85));pg.cleanup()}}finally{doc.destroy()}
+  if(!out.length)throw new Error("empty PDF");return out}
+const arquivoParaFotos=f=>ehPdf(f)?pdfParaFotos(f):arquivoParaFoto(f).then(x=>[x]);
 function arquivoParaFoto(file){return new Promise((ok,er)=>{const u=URL.createObjectURL(file);reduzir(u,1800,.78).then(d=>{URL.revokeObjectURL(u);ok(d)},e=>{URL.revokeObjectURL(u);er(e)})})}
 const diasAte=iso=>Math.round((new Date(iso+"T12:00:00")-new Date(today()+"T12:00:00"))/864e5);
 const addDias=(iso,d)=>{const x=new Date(iso+"T12:00:00");x.setDate(x.getDate()+d);return x.toISOString().slice(0,10)};
@@ -963,15 +973,15 @@ function telaNotas(){const ns=S.notas||[];const ab=ns.filter(x=>!x.pago);const t
   return`<div class="section-head"><h2>Invoices</h2></div>
   <div class="tiles t3"><div class="tile"><div class="lbl">To pay</div><div class="val num">${brl(tot)}</div><div class="sub">${ab.length} invoice(s)</div></div>
   <div class="tile"><div class="lbl">Overdue</div><div class="val num">${atr}</div></div><div class="tile"><div class="lbl">Due in 7 days</div><div class="val num">${brv}</div></div></div>
-  <div class="item"><p class="small muted" style="margin:0">Take a photo of a supplier invoice. The app reads the supplier, amount and due date from the photo. Check them before saving.</p>
-  <div class="btns"><button type="button" class="primary" id="nfCam">Take photo</button><button type="button" id="nfGal">Choose photo</button></div>
-  <input type="file" accept="image/*" capture="environment" id="nfCamIn" hidden><input type="file" accept="image/*" id="nfGalIn" hidden></div>
+  <div class="item"><p class="small muted" style="margin:0">Take a photo of a supplier invoice, or choose a PDF. The app reads the supplier, amount and due date from the photo. Check them before saving.</p>
+  <div class="btns"><button type="button" class="primary" id="nfCam">Take photo</button><button type="button" id="nfGal">Choose photo or PDF</button></div>
+  <input type="file" accept="image/*" capture="environment" id="nfCamIn" hidden><input type="file" accept="image/*,application/pdf,.pdf" id="nfGalIn" hidden></div>
   <div class="chips" role="group" aria-label="Filter">${[["abertas","To pay"],["pagas","Paid"],["todas","All"]].map(([k,l])=>`<button type="button" class="chip${fNota===k?" on":""}" data-nf="${k}">${l}</button>`).join("")}</div>
   <div class="list">${ls.map(item).join("")||`<div class="empty small">${fNota==="pagas"?"No paid invoices yet.":ns.length?"Nothing to pay. All good.":"No invoices yet. Take a photo of one to start."}</div>`}</div>`}
 function bindNotas(){document.querySelectorAll("[data-nfoto]").forEach(el=>{FDB.get(el.dataset.nfoto+":t").then(u=>{if(u)el.style.backgroundImage=`url(${u})`}).catch(()=>{})});
   if(tab!=="notas")return;const c=$("#nfCam"),g=$("#nfGal"),ci=$("#nfCamIn"),gi=$("#nfGalIn");if(!c)return;
   c.onclick=()=>ci.click();g.onclick=()=>gi.click();
-  const pega=inp=>{const f=inp.files&&inp.files[0];inp.value="";if(!f)return;toast("Preparing photo…");arquivoParaFoto(f).then(foto=>formNota(null,[foto])).catch(()=>toast("Could not open this photo"))};
+  const pega=inp=>{const f=inp.files&&inp.files[0];inp.value="";if(!f)return;toast(ehPdf(f)?"Opening PDF…":"Preparing photo…");arquivoParaFotos(f).then(fs=>formNota(null,fs)).catch(()=>toast(ehPdf(f)?"Could not open this PDF":"Could not open this photo"))};
   ci.onchange=()=>pega(ci);gi.onchange=()=>pega(gi)}
 const chavesNota=x=>[x.id,...Array.from({length:Math.max(0,(x.paginas||1)-1)},(_,i)=>x.id+":p"+(i+2))];
 function abrirNota(id){const x=(S.notas||[]).find(n=>n.id===id);if(!x)return;Promise.all(chavesNota(x).map(k=>FDB.get(k).catch(()=>null))).then(fs=>formNota(x,fs.filter(Boolean))).catch(()=>formNota(x,[]))}
@@ -1034,7 +1044,7 @@ function formNota(x,fotos){VOC=null;const novo=!x;x=x||{};fotos=(Array.isArray(f
   const forn=[...new Set((S.notas||[]).map(n=>n.fornecedor).filter(Boolean))].sort();
   const fotosHtml=()=>fotos.length?`<div class="nfotos${fotos.length>1?" multi":""}">${fotos.map((f,i)=>`<div class="nfoto" data-pg="${i}">${fotos.length>1?`<span class="npg">Page ${i+1}</span>`:""}<img src="${f}" alt="Invoice page ${i+1}"></div>`).join("")}</div><p class="small muted" style="margin:6px 0 0">${fotos.length>1?`${fotos.length} pages. Swipe to see them, tap one to zoom.`:"Tap the photo to zoom."}</p>`:`<p class="small muted">No photo on this device.</p>`;
   modal(novo?"New invoice":"Invoice",`<div id="nfFotos">${fotosHtml()}</div>
-   <div class="btns" style="margin-top:8px"><button type="button" class="small" id="nfAddPg">+ Add page</button></div><input type="file" accept="image/*" id="nfPgIn" hidden>
+   <div class="btns" style="margin-top:8px"><button type="button" class="small" id="nfAddPg">+ Add page</button></div><input type="file" accept="image/*,application/pdf,.pdf" id="nfPgIn" hidden>
    <div id="nfRead"></div>
    <form id="nfForm" class="ngrid" autocomplete="off">
    <label class="full">Supplier<input name="fornecedor" value="${esc(x.fornecedor||"")}" list="nfForn" placeholder="e.g. Wella, Kitchen supplies"></label><datalist id="nfForn">${forn.map(f=>`<option value="${esc(f)}">`).join("")}</datalist>
@@ -1065,9 +1075,9 @@ function formNota(x,fotos){VOC=null;const novo=!x;x=x||{};fotos=(Array.isArray(f
    const lerTodas=async(desde,rot)=>{ocupado=true;try{for(let i=desde;i<fotos.length;i++){const res=await lerPg(fotos[i],fotos.length>1?`${rot} page ${i+1} of ${fotos.length}…`:`${rot}…`);if(!F.isConnected)return;aplicar(res)}pronto()}catch(e){erro(e)}finally{ocupado=false}};
    const li=m.querySelector("#nfLerItens");if(li)li.onclick=()=>{li.remove();lerTodas(0,"Reading")};
    const ap=m.querySelector("#nfAddPg"),pi=m.querySelector("#nfPgIn");ap.onclick=()=>{if(ocupado){toast("Wait for the reading to finish");return}pi.click()};
-   pi.onchange=()=>{const f=pi.files&&pi.files[0];pi.value="";if(!f)return;arquivoParaFoto(f).then(foto=>{fotos.push(foto);m.querySelector("#nfFotos").innerHTML=fotosHtml();bindFotos();
+   pi.onchange=()=>{const f=pi.files&&pi.files[0];pi.value="";if(!f)return;const ini=fotos.length;arquivoParaFotos(f).then(fs=>{fotos.push(...fs);m.querySelector("#nfFotos").innerHTML=fotosHtml();bindFotos();
        if(!m.querySelector("#nfBaixar")){const sb=document.createElement("button");sb.type="button";sb.id="nfBaixar";sb.textContent="Save photo";m.querySelector("#nfForm .btns").insertBefore(sb,m.querySelector("#nfDel"));sb.onclick=baixar}
-       const lb=m.querySelector("#nfLerItens");if(lb&&!x.estoqueEm){lb.remove();lerTodas(0,"Reading")}else lerTodas(fotos.length-1,"Reading")}).catch(()=>toast("Could not open this photo"))};
+       const lb=m.querySelector("#nfLerItens");if(lb&&!x.estoqueEm){lb.remove();lerTodas(0,"Reading")}else lerTodas(ini,"Reading")}).catch(()=>toast(ehPdf(f)?"Could not open this PDF":"Could not open this photo"))};
    const salvar=pagar=>{if(ocupado){toast("Wait for the reading to finish");return}const o=Object.fromEntries(new FormData(F));const v=valorDe(o.valor||"");
      const y=Object.assign(novo?{id:uid(),criado:today()}:x,{fornecedor:(o.fornecedor||"").trim(),valor:isFinite(v)?v:0,venc:o.venc||"",emitida:o.emitida||"",numero:(o.numero||"").trim(),obs:(o.obs||"").trim()});
      if(o.venc!==(lido.venc||x.venc))delete y.termos;else if(lido.termos!=null)y.termos=lido.termos;
