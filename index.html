@@ -263,6 +263,13 @@ header.top .brand{min-width:0}
 .nit select{min-height:40px;padding:6px 8px;font-size:.85rem;width:100%}
 .nit .raw{grid-column:2/-1;font-size:.72rem;color:var(--muted);margin-top:-4px;overflow-wrap:anywhere}
 .nit.off select,.nit.off input.q,.nit.off .cw{opacity:.45}
+.ntag{display:inline-block;font-size:.66rem;letter-spacing:.04em;text-transform:uppercase;padding:1px 6px;border-radius:999px;margin-right:6px;border:1px solid var(--line)}
+.ntag.ok{color:#8fd19e;border-color:rgba(143,209,158,.45)}.ntag.gs{color:var(--muted)}.ntag.chk{color:#f0c674;border-color:rgba(240,198,116,.5)}.ntag.no{color:#f28b82;border-color:rgba(242,139,130,.5)}
+.ncls{font-size:.68rem;text-transform:uppercase;letter-spacing:.04em;margin-right:6px;color:var(--fg);opacity:.8}
+.nmov{display:grid;grid-template-columns:44px 1fr;gap:8px;align-items:center;padding:6px 0;border-top:1px solid var(--line)}.nmov:first-of-type{border-top:0}
+.nmov select{min-height:40px;padding:6px 8px;font-size:.85rem;width:100%}.nmov .raw{grid-column:2;font-size:.72rem;color:var(--muted);margin-top:-2px;overflow-wrap:anywhere}
+.apel{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 10px}.apel span{font-size:.75rem;border:1px solid var(--line);border-radius:999px;padding:3px 4px 3px 10px;display:inline-flex;align-items:center;gap:4px}
+.apel button{min-height:0;padding:0 7px;font-size:.8rem;line-height:1.4;border-radius:999px}
 
 .nfotos{display:grid;gap:8px}
 .nfotos.multi{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:4px}
@@ -712,7 +719,7 @@ function formProduto(id){
    <label id="pClsNovaL" hidden>Name of the new class<input id="pClsNova" name="classeNova" maxlength="40" placeholder="e.g. Nails, Barber, Office"></label>
    <label>Brand or line<span class="hint">Optional. e.g. Koleston, Colour Touch, Fusion</span><input id="pCat" name="categoria" value="${esc(p.categoria)}" list="cats"></label>
    <datalist id="cats">${[...new Set(S.produtos.map(x=>x.categoria).filter(Boolean))].map(c=>`<option value="${esc(c)}">`).join("")}</datalist>
-   <div id="campos"></div><div id="err"></div>
+   <div id="campos"></div>${ed&&(p.apelidos||[]).length?`<div class="lbl-apel small" style="margin-top:6px">NAMES ON INVOICES <span class="muted">· invoice lines with these names go to this product. Tap × to unlink one.</span></div><div class="apel" id="pApel"></div>`:""}<div id="err"></div>
    <div class="btns"><button class="primary" type="submit">${ed?"Save":"Add product"}</button>${ed?`<button type="button" class="danger" id="del">Delete product</button>`:""}</div><div id="delCf"></div></form>`,m=>{
     const campos=()=>{const t="unitario";
       m.querySelector("#campos").innerHTML=t==="unitario"?`<div class="grid2">
@@ -726,13 +733,15 @@ function formProduto(id){
         <label>Minimum stock (bottles)<input id="pMin" name="estoqueMin" inputmode="decimal" value="${p.estoqueMin??1}"></label>
         <label>Sealed bottles in stock now${ed?'<span class="hint">Change it here to correct the stock</span>':""}<input id="pQf" name="qtdFrascos" inputmode="numeric" value="${ed?S.frascos.filter(f=>f.produtoId===p.id&&f.status==="lacrado").length:1}"></label></div>`};
     campos();
+    let apel=(p.apelidos||[]).slice();const pA=m.querySelector("#pApel");const desApel=()=>{if(!pA)return;pA.innerHTML=apel.length?apel.map((a,i)=>`<span>${esc(a)}<button type="button" data-a="${i}" aria-label="Unlink">×</button></span>`).join(""):'<span class="muted" style="border:0">No links. Saved when you save.</span>';
+      pA.querySelectorAll("button").forEach(b=>b.onclick=()=>{apel.splice(+b.dataset.a,1);desApel()})};desApel();
     const sCls=m.querySelector("#pCls"),lNova=m.querySelector("#pClsNovaL");sCls.onchange=()=>{lNova.hidden=sCls.value!=="__nova";if(!lNova.hidden)m.querySelector("#pClsNova").focus()};
     const del=m.querySelector("#del");if(del)del.onclick=()=>confirmBox(m.querySelector("#delCf"),"Delete this product and all its history?",()=>{S.produtos=S.produtos.filter(x=>x.id!==id);const fs=S.frascos.filter(f=>f.produtoId===id).map(f=>f.id);S.frascos=S.frascos.filter(f=>f.produtoId!==id);S.usos=S.usos.filter(u=>!fs.includes(u.frascoId));S.movs=S.movs.filter(x=>x.produtoId!==id);commit("Product deleted")});
     m.querySelector("#f").onsubmit=e=>{e.preventDefault();const fd=Object.fromEntries(new FormData(e.target));const t="unitario";const err=m.querySelector("#err");
       const nm=fd.nome.trim();if(!nm){err.innerHTML='<div class="msg err">Give the product a name.</div>';return}
       if(fd.classe==="__nova"){const cn=(fd.classeNova||"").trim().replace(/\s+/g," ");if(!cn){err.innerHTML='<div class="msg err">Type the name of the new class.</div>';return}
         const ja=todasClasses().find(([k])=>nomeCls(k).toLowerCase()===cn.toLowerCase());if(ja)fd.classe=ja[0];else{if(!Array.isArray(S.classes))S.classes=[];const nid="c_"+uid();S.classes.push({id:nid,nome:cn,desc:""});fd.classe=nid}}
-      const oldV=p.volumePadrao,oldC=p.custoPadrao;const o=ed?p:{id:uid(),tipo:t};o.nome=nm;o.categoria=fd.categoria.trim();o.classe=fd.classe;o.unidade=(fd.unidade||o.unidade||"un").trim();o.estoqueMin=num(fd.estoqueMin)||0;
+      const oldV=p.volumePadrao,oldC=p.custoPadrao;const o=ed?p:{id:uid(),tipo:t};o.nome=nm;o.categoria=fd.categoria.trim();if(ed&&pA){if(apel.length)o.apelidos=apel;else delete o.apelidos}o.classe=fd.classe;o.unidade=(fd.unidade||o.unidade||"un").trim();o.estoqueMin=num(fd.estoqueMin)||0;
       if(t==="unitario"){o.custoUnit=num(fd.custoUnit)||0;o.precoVenda=num(fd.precoVenda)||0;
         if(!ed)o.qtd=num(fd.qtd)||0;else{const nq=num(fd.qtd);if(isFinite(nq)&&nq>=0&&nq!==o.qtd){const d=nq-o.qtd;S.movs.push({id:uid(),produtoId:o.id,tipo:d>0?"entrada":"saida",qtd:Math.abs(d),data:today(),hora:agora(),ts:Date.now(),obs:"Manual adjustment",ajuste:true});o.qtd=nq}}}
       else{o.volumePadrao=o.volumePadrao||1;o.custoPadrao=num(fd.custoPadrao);if(!(o.custoPadrao>=0)){err.innerHTML='<div class="msg err">Enter the price of one bottle.</div>';return}}
@@ -1015,27 +1024,53 @@ function itensNota(txt){const out=[];let ult=null;
   return out}
 function quase(a,b){if(a===b)return true;if(a.length<6||Math.abs(a.length-b.length)>1)return false;let i=0,j=0,e=0;
   while(i<a.length&&j<b.length){if(a[i]===b[j]){i++;j++;continue}if(++e>1)return false;if(a.length>b.length)i++;else if(b.length>a.length)j++;else{i++;j++}}return e+(a.length-i)+(b.length-j)<=1}
-const TIPOS=["shampoo","conditioner","mask","oil","serum","spray","cream","powder","wax","clay","ox","blondor","koleston","colourtouch","treatment","mousse","gel","lotion"];
+const TIPOS=["shampoo","conditioner","mask","oil","serum","spray","cream","powder","wax","clay","ox","blondor","koleston","colourtouch","treatment","mousse","gel","lotion","leavein"];
+/* nomes de invoice → palavras dos produtos (abreviações e grafias comuns) */
+const ABREV=[[/\b(shamp|shamp0o|shampo|shp|sh)\b/g,"shampoo"],[/\b(cond|condit|conditionr|conditioner?s)\b/g,"conditioner"],[/\b(masque|masks)\b/g,"mask"],[/\bleave\s*-?\s*in\b/g,"leavein"],
+  [/\bnutri\s*-?\s*curls?\b/g,"nutri curls"],[/\bnutri\s*-?\s*enrich\b/g,"nutri enrich"],[/\boil\s*reflections?\b/g,"oil reflections"],[/\bcolou?r\s*brilliance\b/g,"color brilliance"],
+  [/\bur\b/g,"ultimate repair"],[/\buc\b/g,"ultimate color"],[/\bcb\b/g,"color brilliance"],[/\bult\b/g,"ultimate"],[/\bcolour\b/g,"color"],[/\bblond\b/g,"blonde"],[/\bscalp\s*balance\b/g,"scalp balance"],[/\bmiracle\b/g,"miracle"]];
+const RUIDO=new Set(["wp","wella","professional","professionals","invigo","me","me+","new","the","and","for","with","pce","pch","pcs","mini","care","hair","eimi","sp","step"]);
+const normInv=t=>{let s=" "+normTxt(t)+" ";ABREV.forEach(([re,v])=>{s=s.replace(re,v)});return s.replace(/\s+/g," ").trim()};
+const chaveItem=d=>normInv(d).split(" ").filter(w=>w&&!RUIDO.has(w)).join(" ");
+const mlDe=s=>{const m=/(\d{2,4})ml\b/.exec(s);if(m)return+m[1];if(/(^| )1 ?l( |$)|(^| )1000ml/.test(s))return 1000;return 0};
+/* linhas de lavatório (Backwash) x revenda (Retail): pelo tamanho na invoice */
+function ladoTamanho(s,tipos){const ml=mlDe(s);if(!ml)return"";const mask=tipos.includes("mask");return ml>=(mask?500:900)?"Tratamentos":"Revenda"}
+function simChave(a,b){if(a===b)return 1;const A=a.split(" ").filter(Boolean),B=b.split(" ").filter(Boolean);if(!A.length||!B.length)return 0;
+  const ta=(TOMr.exec(" "+a+" ")||[])[1],tb=(TOMr.exec(" "+b+" ")||[])[1];if((ta||tb)&&ta!==tb)return 0;const ma=mlDe(a),mb=mlDe(b);if(ma&&mb&&ma!==mb)return 0;
+  const h=A.filter(w=>B.some(x=>x===w||quase(w,x))).length;return 2*h/(A.length+B.length)}
+/* ligações aprendidas: cada produto guarda os nomes com que já apareceu nas invoices (p.apelidos) */
+function ligacaoDe(desc){const k=chaveItem(desc);if(!k)return null;let best=null,bs=0;
+  S.produtos.forEach(p=>(p.apelidos||[]).forEach(a=>{const s=simChave(k,a);if(s>bs){bs=s;best=p}}));return bs>=0.8?best:null}
+function ligar(p,desc){const k=chaveItem(desc);if(!p||!k||k.length<3)return;S.produtos.forEach(o=>{if(o!==p&&o.apelidos){o.apelidos=o.apelidos.filter(a=>a!==k);if(!o.apelidos.length)delete o.apelidos}});
+  const l=(p.apelidos||[]).filter(a=>a!==k);l.unshift(k);p.apelidos=l.slice(0,40)}
 let VOC=null;
-function casarProduto(desc){if(!VOC){VOC=new Set();S.produtos.forEach(p=>normTxt(p.nome).split(" ").forEach(w=>{if(w.length>2&&!/\d/.test(w))VOC.add(w)}))}
-  let d=normTxt(desc).split(" ").flatMap(w=>{if(VOC.has(w)||w.length<7||/\d/.test(w))return[w];for(let i=3;i<=w.length-3;i++){const a=w.slice(0,i),b=w.slice(i);if(VOC.has(a)&&VOC.has(b))return[a,b]}return[w]});
-  const dt=new Set(d);const ds=d.join(" ");const dTom=(TOMr.exec(" "+ds+" ")||[])[1];const dTipo=TIPOS.filter(t=>dt.has(t));
-  const ml=/(\d{2,4})\s*ml\b/.exec(ds),lit=/\b1\s*l\b|1000\s*ml/.test(ds);const varejo=ml&&+ml[1]<=500&&!lit;
-  let best=null,bs=0;
-  S.produtos.forEach(p=>{const pn=normTxt(p.nome);const pt=pn.split(" ").filter(w=>w.length>1||/\d/.test(w));if(!pt.length)return;
+function casarProduto(desc,preco){const lg=ligacaoDe(desc);if(lg)return{p:lg,como:"link"};
+  if(!VOC){VOC=new Set();S.produtos.forEach(p=>normInv(p.nome).split(" ").forEach(w=>{if(w.length>2&&!/\d/.test(w))VOC.add(w)}))}
+  let d=normInv(desc).split(" ").flatMap(w=>{if(VOC.has(w)||w.length<7||/\d/.test(w))return[w];for(let i=3;i<=w.length-3;i++){const a=w.slice(0,i),b=w.slice(i);if(VOC.has(a)&&VOC.has(b))return[a,b]}return[w]});
+  const dt=new Set(d);const ds=d.join(" ");const dTom=(TOMr.exec(" "+ds+" ")||[])[1];const dTipo=TIPOS.filter(t=>dt.has(t));const lado=ladoTamanho(ds,dTipo);
+  const cands=[];
+  S.produtos.forEach(p=>{const pn=normInv(p.nome);const pt=pn.split(" ").filter(w=>(w.length>1||/\d/.test(w))&&!RUIDO.has(w));if(!pt.length)return;
     const pTom=(TOMr.exec(" "+pn+" ")||[])[1];if((pTom||dTom)&&pTom!==dTom)return;
     const pTipo=TIPOS.filter(t=>pt.includes(t));if(pTipo.length&&dTipo.length&&!pTipo.some(t=>dTipo.includes(t)))return;
-    const tem=w=>dt.has(w)||[...dt].some(x=>quase(x,w));const hit=pt.filter(tem).length;const dq=[...dt].filter(w=>w.length>1&&!/^\d+(ml|l|g)?$/.test(w)&&!["wp","pce","pch","pcs","mini","ml","new","me+"].includes(w));
-    const dh=dq.filter(w=>pt.some(x=>quase(w,x))).length;let sc=(hit/pt.length+(dq.length?dh/dq.length:hit/pt.length))/2;const rev=p.revenda||classeDe(p)==="Revenda";
-    if(ml||lit)sc+=(varejo===rev?0.03:-0.03);if(sc>bs){bs=sc;best=p}});
-  return bs>=0.55?best:null}
+    const tem=w=>dt.has(w)||[...dt].some(x=>quase(x,w));const hit=pt.filter(tem).length;const dq=[...dt].filter(w=>w.length>1&&!/^\d+(ml|l|g)?$/.test(w)&&!RUIDO.has(w));
+    const dh=dq.filter(w=>pt.some(x=>quase(w,x))).length;let sc=(hit/pt.length+(dq.length?dh/dq.length:hit/pt.length))/2;
+    const c=classeDe(p);if(lado&&(c==="Revenda"||c==="Tratamentos"))sc+=c===lado?0.12:-0.12;
+    cands.push({p,sc})});
+  if(!cands.length)return{p:null};cands.sort((a,b)=>b.sc-a.sc);const top=cands[0];if(top.sc<0.55)return{p:null};
+  /* empate (mesmo nome em Retail e Backwash): fica o de preço mais parecido com o da linha */
+  const emp=cands.filter(x=>top.sc-x.sc<0.04);let p=top.p;
+  if(emp.length>1&&preco>0){const comPreco=emp.filter(x=>x.p.custoUnit>0);if(comPreco.length){comPreco.sort((a,b)=>Math.abs(Math.log(a.p.custoUnit/preco))-Math.abs(Math.log(b.p.custoUnit/preco)));p=comPreco[0].p}}
+  return{p,como:"guess",duvida:emp.length>1||top.sc<0.75}}
+const ordemCls=()=>todasClasses().map(([c])=>c);
+function opsProdutos(sel){const g={};S.produtos.forEach(o=>{const c=classeDe(o);(g[c]=g[c]||[]).push(o)});
+  return ordemCls().filter(c=>g[c]).map(c=>`<optgroup label="${esc(nomeCls(c).toUpperCase())}">${g[c].sort((a,b)=>cmp(a.nome,b.nome)).map(o=>`<option value="${o.id}"${sel===o.id?" selected":""}>${esc(o.nome)}</option>`).join("")}</optgroup>`).join("")}
 function htmlItens(its,from=0,soLinhas=false){if(!its.length)return soLinhas?"":'<p class="small muted" style="margin:0">No product lines were found on the photo.</p>';
-  const ops=[...S.produtos].sort((a,b)=>cmp(a.nome,b.nome));
-  return(soLinhas?"":`<p class="small muted" style="margin:0 0 4px">Ticked lines are added to stock when you save, with the price each (after discount) as the product's cost. Check the quantity, product and price.</p>`)+its.map((it,i)=>{i+=from;const p=casarProduto(it.desc);
-    return`<div class="nit${p?"":" off"}" data-i="${i}"><input type="checkbox" aria-label="Add this line" ${p?"checked":""}><input class="q num" inputmode="numeric" value="${it.q}" aria-label="Quantity">
-    <select aria-label="Product"><option value="">Not in my list</option>${ops.map(o=>`<option value="${o.id}"${p&&p.id===o.id?" selected":""}>${esc(o.nome)}</option>`).join("")}</select>
+  return(soLinhas?"":`<p class="small muted" style="margin:0 0 4px">Ticked lines are added to stock when you save, with the price each (after discount) as the product's cost. Check the quantity, product and price. When you pick the right product for a line, the app remembers it for the next invoices.</p>`)+its.map((it,i)=>{i+=from;const r=casarProduto(it.desc,precoItem(it));const p=r.p;
+    const tag=!p?`<span class="ntag no">Not found · pick the product</span>`:r.como==="link"?`<span class="ntag ok">Linked</span>`:`<span class="ntag ${r.duvida?"chk":"gs"}">${r.duvida?"Check: similar products":"Best guess"}</span>`;
+    return`<div class="nit${p?"":" off"}" data-i="${i}" data-auto="${p?p.id:""}"><input type="checkbox" aria-label="Add this line" ${p?"checked":""}><input class="q num" inputmode="numeric" value="${it.q}" aria-label="Quantity">
+    <select aria-label="Product"><option value="">Not in my list</option>${opsProdutos(p&&p.id)}</select>
     <span class="cw"><input class="c num" inputmode="decimal" value="${precoItem(it).toFixed(2).replace(".",",")}" aria-label="Price each in euro"></span>
-    <div class="raw">${esc(it.desc)}${it.desconto&&!it.cost?" · free (promotion)":it.desconto?` · list ${brl(it.unit)}, after discount ${brl(it.cost)}`:""}<span class="ltot"></span></div></div>`}).join("")}
+    <div class="raw">${tag}${p?`<span class="ncls">${esc(nomeCls(classeDe(p)))}</span>`:""}${esc(it.desc)}${it.desconto&&!it.cost?" · free (promotion)":it.desconto?` · list ${brl(it.unit)}, after discount ${brl(it.cost)}`:""}<span class="ltot"></span></div></div>`}).join("")}
 const precoItem=it=>it?(it.desconto?it.cost:(it.cost||it.unit))||0:0;
 function totItens(box){if(!box)return;let t=0,n=0;box.querySelectorAll(".nit").forEach(r=>{const q=Math.round(valorDe(r.querySelector("input.q").value||"0"))||0,c=valorDe(r.querySelector("input.c").value||"0")||0;
     r.querySelector(".ltot").textContent=q>1&&c>0?` · ${q} × ${brl(c)} = ${brl(q*c)}`:"";if(r.querySelector("input[type=checkbox]").checked&&r.querySelector("select").value){t+=q*c;n++}});
@@ -1044,7 +1079,7 @@ function bindItens(box){box.querySelectorAll(".nit").forEach(r=>{const cb=r.quer
   const up=()=>{r.classList.toggle("off",!cb.checked||!sel.value);totItens(box)};cb.onchange=up;sel.onchange=()=>{if(sel.value)cb.checked=true;up()};r.querySelector("input.q").oninput=up;r.querySelector("input.c").oninput=up});totItens(box)}
 function lancarItens(box,its,y){if(!box)return 0;let n=0;const obs=("Invoice "+(y.fornecedor||"")+(y.numero?" "+y.numero:"")).trim();
   box.querySelectorAll(".nit").forEach(r=>{const it=its[+r.dataset.i];const p=prod(r.querySelector("select").value);const q=Math.round(valorDe(r.querySelector("input.q").value||"0"));
-    if(!r.querySelector("input[type=checkbox]").checked||!p||!(q>0))return;const mv={id:uid(),produtoId:p.id,tipo:"entrada",qtd:q,data:today(),hora:agora(),ts:Date.now(),obs,nota:y.id};
+    if(!r.querySelector("input[type=checkbox]").checked||!p||!(q>0))return;const mv={id:uid(),produtoId:p.id,tipo:"entrada",qtd:q,data:today(),hora:agora(),ts:Date.now(),obs,nota:y.id};if(it&&it.desc){mv.desc=it.desc;ligar(p,it.desc)}
     const cv=valorDe(r.querySelector("input.c").value||"");const cu=isFinite(cv)?Math.round(cv*100)/100:precoItem(it);if(cu>0){mv.custoUnit=cu;p.custoUnit=cu}p.qtd=(p.qtd||0)+q;S.movs.push(mv);n++});
   if(n){y.estoqueEm=today();y.itensLancados=(y.itensLancados||0)+n}return n}
 function formNota(x,fotos){VOC=null;const novo=!x;x=x||{};fotos=(Array.isArray(fotos)?fotos:fotos?[fotos]:[]).slice();const nOrig=novo?0:fotos.length;
@@ -1061,9 +1096,15 @@ function formNota(x,fotos){VOC=null;const novo=!x;x=x||{};fotos=(Array.isArray(f
    <label>Invoice no.<input name="numero" value="${esc(x.numero||"")}"></label>
    <label class="full">Notes<input name="obs" value="${esc(x.obs||"")}"></label>
    <label class="full" style="flex-direction:row;align-items:center;gap:8px;display:flex"><input type="checkbox" name="pago" ${x.pago?"checked":""} style="width:auto;min-height:0"> Paid${x.pago&&x.pagoEm?` on ${fdate(x.pagoEm)}`:""}</label>
-   <div class="full nitens" id="nfItensW"${novo?' hidden':''}><h3>Products on this invoice</h3>${!novo&&x.estoqueEm?`<p class="small muted" style="margin:0 0 6px">${x.itensLancados||0} product(s) added to stock on ${fdate(x.estoqueEm)}.</p>`:!novo&&fotos.length?`<p class="small muted" style="margin:0 0 8px">Read the products on ${fotos.length>1?`the ${fotos.length} pages`:"the photo"} and add them to stock.</p><button type="button" id="nfLerItens">Read products from photo</button>`:!novo?'<p class="small muted" style="margin:0">No photo on this device.</p>':''}<div id="nfItens"></div></div>
+   <div class="full nitens" id="nfItensW"${novo?' hidden':''}><h3>Products on this invoice</h3>${!novo&&x.estoqueEm?`<p class="small muted" style="margin:0 0 6px">${x.itensLancados||0} product(s) added to stock on ${fdate(x.estoqueEm)}. If a line went to the wrong product, pick the right one below and the stock moves with it.</p><div id="nfMovs"></div>`:!novo&&fotos.length?`<p class="small muted" style="margin:0 0 8px">Read the products on ${fotos.length>1?`the ${fotos.length} pages`:"the photo"} and add them to stock.</p><button type="button" id="nfLerItens">Read products from photo</button>`:!novo?'<p class="small muted" style="margin:0">No photo on this device.</p>':''}<div id="nfItens"></div></div>
    <div class="btns full"><button type="submit" class="primary">Save</button>${!novo&&!x.pago?'<button type="button" id="nfPagar">Mark as paid</button>':""}${fotos.length?'<button type="button" id="nfBaixar">Save photo</button>':""}${!novo?'<button type="button" class="danger" id="nfDel">Delete</button>':""}</div><div class="full" id="nfCf"></div></form>`,m=>{
    const F=m.querySelector("#nfForm"),R=m.querySelector("#nfRead"),IB=m.querySelector("#nfItens"),W=m.querySelector("#nfItensW");let lido={},its=[],ocupado=false;
+   const MV=m.querySelector("#nfMovs");if(MV&&!novo){const desenha=()=>{const ms=S.movs.filter(v=>v.nota===x.id&&v.tipo==="entrada");
+       MV.innerHTML=ms.length?ms.map(v=>{const p=prod(v.produtoId);return`<div class="nmov" data-mv="${v.id}"><b class="num" style="text-align:center">${v.qtd}</b><select aria-label="Product">${p?"":'<option value="">Product deleted</option>'}${opsProdutos(v.produtoId)}</select>
+         <div class="raw">${p?`<span class="ncls">${esc(nomeCls(classeDe(p)))}</span>`:""}${v.desc?"On invoice: "+esc(v.desc):"Name on the invoice not saved (added before this update)"}${v.custoUnit?" · "+brl(v.custoUnit)+" each":""}</div></div>`}).join(""):'<p class="small muted" style="margin:0">The stock entries of this invoice were removed.</p>';
+       MV.querySelectorAll(".nmov").forEach(r=>{const sel=r.querySelector("select");sel.onchange=()=>{const v=S.movs.find(o=>o.id===r.dataset.mv);const np=prod(sel.value);if(!v||!np)return;const op=prod(v.produtoId);
+         if(op)op.qtd=Math.max(0,(op.qtd||0)-v.qtd);np.qtd=(np.qtd||0)+v.qtd;v.produtoId=np.id;if(v.custoUnit>0)np.custoUnit=v.custoUnit;if(v.desc)ligar(np,v.desc);
+         save();render();toast(`${v.qtd} × moved to ${np.nome}`);desenha()}})};desenha()}
    const bindFotos=()=>m.querySelectorAll(".nfoto").forEach(el=>el.onclick=()=>el.classList.toggle("zoom"));bindFotos();
    const addItens=novos=>{const from=its.length;its=its.concat(novos);W.hidden=false;
      if(!from||!IB.querySelector(".nit"))IB.innerHTML=htmlItens(its);else if(novos.length)IB.insertAdjacentHTML("beforeend",htmlItens(novos,from,true));bindItens(IB)};
